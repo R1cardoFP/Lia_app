@@ -1,7 +1,7 @@
 import axios from 'axios';
-import * as SecureStore from "expo-secure-store";
+import { getAuthToken } from "./authStorage";
 
-const API_URL = 'http://192.168.1.38:8000';
+const API_URL = 'http://192.168.1.38:3001';
 
 const api = axios.create({
   baseURL:`${API_URL}/api`,
@@ -9,21 +9,18 @@ const api = axios.create({
 });
 
 api.interceptors.request.use(async (config) => {
-  const token = await SecureStore.getItemAsync("authToken"); 
+  const token = await getAuthToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`; 
   }
   return config;
 }, (error) => {
   
-  return Promise.reject(error);   php artisan serve --host=0.0.0.0 --port=8000
+  return Promise.reject(error);
 });
 
 export { API_URL };
 export default api;
-
-
-
 
 
 

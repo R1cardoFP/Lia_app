@@ -1,8 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useRouter } from 'expo-router';
 import { default as React, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Image, Modal, ScrollView, StatusBar, StyleSheet, Switch, Text, TextInput, TouchableHighlight, TouchableOpacity, View } from 'react-native';
+ import { ActivityIndicator, Alert, FlatList, Image, Modal, Platform, ScrollView, StatusBar, StyleSheet, Switch, Text, TextInput, TouchableHighlight, TouchableOpacity, View } from 'react-native';
 import { Calendar, LocaleConfig } from 'react-native-calendars';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReserva } from '../../../contexts/reservaContext';
@@ -53,7 +52,15 @@ export default function FazerReserva() {
   const [submitting, setSubmitting] = useState(false);
 
   const insets = useSafeAreaInsets();
-  const tabBarHeight = useBottomTabBarHeight();
+  const tabBarHeight = 65 + Math.max(insets.bottom, 0);
+  const hoje = (() => {
+    const data = new Date();
+    const ano = data.getFullYear();
+    const mes = String(data.getMonth() + 1).padStart(2, '0');
+    const dia = String(data.getDate()).padStart(2, '0');
+    return `${ano}-${mes}-${dia}`;
+  })();
+  const dataMinimaFim = dataInicio && dataInicio > hoje ? dataInicio : hoje;
 
   const obterUrlImagem = (caminho?: string | null): string | undefined => {
     if (!caminho) return undefined;
@@ -146,67 +153,95 @@ export default function FazerReserva() {
     );
   };
 
- const handleConfirmarReservaFinal = async () => {
+  const confirmarSubmissao = () => {
+    if (Platform.OS === 'web') {
+      return Promise.resolve(
+        typeof window !== 'undefined' &&
+        window.confirm('Tens a certeza que queres submeter esta reserva?')
+      );
+    }
+
+    return new Promise<boolean>((resolve) => {
+      Alert.alert(
+        'Confirmar Submissão',
+        'Tens a certeza que queres submeter esta reserva?',
+        [
+          { text: 'Cancelar', style: 'cancel', onPress: () => resolve(false) },
+          { text: 'Sim, Submeter', onPress: () => resolve(true) },
+        ],
+        { cancelable: true, onDismiss: () => resolve(false) }
+      );
+    });
+  };
+
+  const mostrarResultadoSubmissao = (titulo: string, mensagem: string) => {
+    if (Platform.OS === 'web') {
+      if (typeof window !== 'undefined') window.alert(`${titulo}\n\n${mensagem}`);
+      return;
+    }
+
+    Alert.alert(titulo, mensagem);
+  };
+
+  const handleConfirmarReservaFinal = async () => {
     // 1. Bloqueia imediatamente se algum item tiver preço inválido
     if (validarECalcularSomaPorDia() === null) {
       return; 
     }
 
     if (reserva.itens.length === 0) {
-      Alert.alert('Carrinho Vazio', 'Tens de adicionar pelo menos um equipamento do catálogo.');
+      mostrarResultadoSubmissao('Carrinho Vazio', 'Tens de adicionar pelo menos um equipamento do catálogo.');
       return;
     }
 
-    Alert.alert(
-      "Confirmar Submissão",
-      "Tens a certeza que queres submeter esta reserva?",
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Sim, Submeter",
-          onPress: async () => {
-            setSubmitting(true);
-            try {  
-              const itensPuros = reserva.itens
-                .filter((i: any) => !i.is_kit)
-                .map((i: any) => ({ id: i.id, quantity: i.quantidadeSelecionada }));
-                
-              const kitsPuros = reserva.itens
-                .filter((i: any) => i.is_kit)
-                .map((i: any) => ({ id: i.id, quantity: i.quantidadeSelecionada }));
+    if (!(await confirmarSubmissao())) return;
 
-              let ciclicaFormatada = 1;
-              if (reserva.isCiclica && reserva.diaCiclico !== null) {
-                ciclicaFormatada = reserva.diaCiclico + 2;
-              }
+    setSubmitting(true);
+    try {
+      const itensPuros = reserva.itens
+        .filter((i: any) => !i.is_kit)
+        .map((i: any) => ({ id: i.id, quantity: i.quantidadeSelecionada }));
 
-              const dadosParaEnviar = {
-                description: reserva.motivo,
-                start_date: reserva.dataInicio,
-                end_date: reserva.dataFim,
-                cost_center_id: reserva.centroCusto,
-                ciclica_id: ciclicaFormatada,
-                items: itensPuros,
-                kits: kitsPuros
-              };
+      const kitsPuros = reserva.itens
+        .filter((i: any) => i.is_kit)
+        .map((i: any) => ({ id: i.id, quantity: i.quantidadeSelecionada }));
 
-              const response = await api.post('/reservas/criar', dadosParaEnviar);
+      let ciclicaFormatada = 1;
+      if (reserva.isCiclica && reserva.diaCiclico !== null) {
+        ciclicaFormatada = Number(reserva.diaCiclico) + 2;
+      }
 
-              if (response.data.status === 'success') {
-                Alert.alert('Sucesso', 'A tua requisição foi submetida com sucesso!', [
-                  { text: 'OK', onPress: () => { limparReserva(); router.push('/reservas'); } }
-                ]);
-              }
-            } catch (error: any) {
-              const mensagemErro = error.response?.data?.message || 'Ocorreu um problem ao submeter a reserva no servidor.';
-              Alert.alert('Erro ao Reservar', mensagemErro);
-            } finally {
-              setSubmitting(false);
-            }
-          }
-        }
-      ]
-    );
+      const dadosParaEnviar = {
+        description: reserva.motivo,
+        start_date: reserva.dataInicio,
+        end_date: reserva.dataFim,
+        cost_center_id: reserva.centroCusto,
+        ciclica_id: ciclicaFormatada,
+        items: itensPuros,
+        kits: kitsPuros,
+      };
+
+      const response = await api.post('/reservas/criar', dadosParaEnviar);
+
+      if (response.data?.status !== 'success') {
+        throw new Error(response.data?.message || 'O servidor não confirmou a criação da reserva.');
+      }
+
+      limparReserva();
+      if (Platform.OS === 'web') {
+        mostrarResultadoSubmissao('Sucesso', 'A tua requisição foi submetida com sucesso!');
+        router.push('/reservas');
+      } else {
+        Alert.alert('Sucesso', 'A tua requisição foi submetida com sucesso!', [
+          { text: 'OK', onPress: () => router.push('/reservas') },
+        ]);
+      }
+    } catch (error: any) {
+      const mensagemErro = error.response?.data?.message || error.message || 'Ocorreu um problema ao submeter a reserva no servidor.';
+      mostrarResultadoSubmissao('Erro ao Reservar', mensagemErro);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
 
@@ -385,7 +420,12 @@ export default function FazerReserva() {
               <Text style={styles.modalTitle}>Data de Início</Text>
               <Calendar 
                 theme={{ todayTextColor: '#1A237E', arrowColor: '#1A237E' }}
-                onDayPress={(day) => { setDataInicio(day.dateString); setModalDataInicio(false); }}
+                minDate={hoje}
+                onDayPress={(day) => {
+                  setDataInicio(day.dateString);
+                  if (dataFim && dataFim < day.dateString) setDataFim('');
+                  setModalDataInicio(false);
+                }}
               />
               <TouchableOpacity style={styles.modalCancelar} onPress={() => setModalDataInicio(false)}>
                 <Text style={styles.modalCancelarText}>Cancelar</Text>
@@ -401,7 +441,7 @@ export default function FazerReserva() {
               <Text style={styles.modalTitle}>Data de Fim</Text>
               <Calendar 
                 theme={{ todayTextColor: '#1A237E', arrowColor: '#1A237E' }}
-                minDate={dataInicio || undefined}
+                minDate={dataMinimaFim}
                 onDayPress={(day) => { setDataFim(day.dateString); setModalDataFim(false); }}
               />
               <TouchableOpacity style={styles.modalCancelar} onPress={() => setModalDataFim(false)}>

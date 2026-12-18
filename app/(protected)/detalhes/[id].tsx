@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Calendar } from 'react-native-calendars';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReserva } from '../../../contexts/reservaContext';
@@ -93,12 +93,24 @@ export default function DetalhesEquipamento() {
 
   const handleAdicionarAoCarrinho = () => {
     if (item.quantidade === 0) {
-      Alert.alert('Indisponível', 'Não existem unidades disponíveis deste equipamento para as datas selecionadas.');
+      if (Platform.OS === 'web') {
+        window.alert('Não existem unidades disponíveis deste equipamento para as datas selecionadas.');
+      } else {
+        Alert.alert('Indisponível', 'Não existem unidades disponíveis deste equipamento para as datas selecionadas.');
+      }
       return;
     }
 
     // Adiciona o item com a quantidade escolhida ao Contexto Global
     adicionarItem(item, quantidadeSelecionada);
+
+    if (Platform.OS === 'web') {
+      const verReserva = window.confirm(
+        `${item.nome} adicionado à tua reserva.\n\nQueres abrir a reserva agora?`
+      );
+      router.push(verReserva ? '/fazer-reserva' : '/catalogo');
+      return;
+    }
     
     Alert.alert(
       'Adicionado!', 

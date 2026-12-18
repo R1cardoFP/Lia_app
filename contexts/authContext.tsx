@@ -1,6 +1,6 @@
 import api from "@/services/api";
+import { deleteAuthToken, getAuthToken, setAuthToken } from "@/services/authStorage";
 import { router } from "expo-router";
-import * as SecureStore from "expo-secure-store";
 import { createContext, PropsWithChildren, useEffect, useState } from "react";
 
 // Tipo exato com base no teu modelo Laravel
@@ -43,7 +43,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     async function loadUser() {
       try {
-        const token = await SecureStore.getItemAsync("authToken");
+        const token = await getAuthToken();
         
         if (token) {
           const response = await api.get("/me");
@@ -51,7 +51,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         }
       } catch (err) {
         console.log("Erro ao validar sessão anterior:", err);
-        await SecureStore.deleteItemAsync("authToken");
+        await deleteAuthToken();
         setUser(null);
       } finally {
         setIsReady(true);
@@ -72,7 +72,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         const { token, user: userResponse } = response.data;
         
         // Guarda o token de forma criptografada
-        await SecureStore.setItemAsync("authToken", token);
+        await setAuthToken(token);
         setUser(userResponse);
         
         router.replace("/(protected)/(tabs)/catalogo");
@@ -97,7 +97,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (response.data.status === "success") {
         const { token, user: userResponse } = response.data;
         
-        await SecureStore.setItemAsync("authToken", token);
+        await setAuthToken(token);
         setUser(userResponse);
         
         router.replace("/(protected)/(tabs)/catalogo");
@@ -110,7 +110,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   async function logout() {
     try {
-      const token = await SecureStore.getItemAsync("authToken");
+      const token = await getAuthToken();
       // Avisa o Laravel que o token foi revogado (POST /logout)
       await api.post("/logout", {}, {
         headers: { Authorization: `Bearer ${token}` }
@@ -119,7 +119,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       console.log("Erro ao revogar token no backend:", err);
     } finally {
       // Limpa os dados locais independentemente de a API falhar ou não
-      await SecureStore.deleteItemAsync("authToken");
+      await deleteAuthToken();
       setUser(null);
       router.replace("/login");
     }
@@ -128,7 +128,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   // Função auxiliar para re-buscar os dados do utilizador (ex: após mudar foto)
   async function refreshUser() {
     try {
-      const token = await SecureStore.getItemAsync("authToken");
+      const token = await getAuthToken();
       if (token) {
         const response = await api.get("/me");
         setUser(response.data);
@@ -154,4 +154,3 @@ export function AuthProvider({ children }: PropsWithChildren) {
     </AuthContext.Provider>
   );
 }
-

@@ -16,6 +16,16 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    npx expo start
    ```
 
+## Configure the API
+
+Copy `.env.example` to `.env.local` and set `EXPO_PUBLIC_API_URL` to the Node/Express API server address (port `3001`):
+
+- **Web / local fallback**: `http://127.0.0.1:3001`
+- **Android emulator**: `http://10.0.2.2:3001`
+- **Physical phone (Expo Go)**: `http://<PC_LAN_IP>:3001`
+
+Restart Expo (`npx expo start -c`) after changing `.env.local`.
+
 In the output, you'll find options to open the app in a
 
 - [development build](https://docs.expo.dev/develop/development-builds/introduction/)

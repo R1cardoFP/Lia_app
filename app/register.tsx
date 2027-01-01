@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
   }, 
   headerSubtitle: { 
     fontSize: 12, 
-    color: 'rgba(255,255,255,0.65)', 
+    color: 'rgba(255,255,255,0.88)', 
     marginTop: 3, 
   }, 
   formContainer: { 

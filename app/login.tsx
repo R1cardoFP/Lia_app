@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   }, 
   headerSubtitle: { 
     fontSize: 12, 
-    color: 'rgba(255, 255, 255, 0.6)', 
+    color: 'rgba(255, 255, 255, 0.85)', 
     marginTop: 4, 
   }, 
   formContainer: { 

@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
     borderColor: '#ffcdd2', 
   },
   btnLimparTudoText: { 
-    color: '#E53935', 
+    color: '#C62828', 
     fontWeight: 'bold', 
     fontSize: 13 
   },
@@ -453,7 +453,7 @@ const styles = StyleSheet.create({
   alignItems: 'center',
 },
 avisoIpvcTexto: {
-  color: '#00a385', 
+  color: '#00695C', 
   fontSize: 13,
   fontWeight: '600', 
   flex: 1, 

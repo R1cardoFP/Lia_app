@@ -145,7 +145,7 @@ export default function DetalhesEquipamento() {
 
   if (loading) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f4f7fc' }}>
         <ActivityIndicator size="large" color="#005596" />
       </View>
     );
@@ -153,10 +153,10 @@ export default function DetalhesEquipamento() {
 
   if (!item) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <Text>Equipamento não encontrado.</Text>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f4f7fc', padding: 20 }}>
+        <Text style={{ color: '#0d1f30', fontSize: 15, fontWeight: '600' }}>Equipamento não encontrado.</Text>
         <TouchableOpacity onPress={() => router.back()} style={{ marginTop: 20 }}>
-          <Text style={{ color: '#005596' }}>Voltar atrás</Text>
+          <Text style={{ color: '#005596', fontWeight: '700' }}>Voltar atrás</Text>
         </TouchableOpacity>
       </View>
     );
@@ -190,7 +190,7 @@ export default function DetalhesEquipamento() {
             <View style={[styles.badgeDisponivel, item.quantidade === 0 && { backgroundColor: '#FFEBEE' }]}>
               <Text style={[
                 styles.badgeText, 
-                item.quantidade === 0 && { color: '#c05060' }
+                item.quantidade === 0 && { color: '#C62828' }
               ]}>
                 {item.quantidade === 0 ? 'Esgotado' : `${item.quantidade} Unid.`}
               </Text>
@@ -230,6 +230,10 @@ export default function DetalhesEquipamento() {
                 minDate={new Date().toISOString().split('T')[0]}
                 onDayPress={(day) => setDiaSelecionado(day.dateString)}
               theme={{
+                calendarBackground: '#ffffff',
+                dayTextColor: '#212121',
+                monthTextColor: '#0d1f30',
+                textDisabledColor: '#B0BEC5',
                 todayTextColor: '#005596',
                 arrowColor: '#005596',
                 textMonthFontWeight: 'bold',
@@ -304,7 +308,7 @@ export default function DetalhesEquipamento() {
         ) : (
           // SE NÃO HOUVER RESERVA, BOTÃO SIMPLES QUE LEMBRA QUE É PRECISO DEFINIR DATAS
           <TouchableOpacity 
-            style={[styles.btnReservar, { backgroundColor: '#757575' }]} 
+            style={styles.btnReservar} 
             onPress={() => {
               Alert.alert('Nova Reserva', 'Para requisitar este equipamento, inicia primeiro uma reserva indicando o período.', [
                 { text: 'Ir para Reservar', onPress: () => router.push('/fazer-reserva') },

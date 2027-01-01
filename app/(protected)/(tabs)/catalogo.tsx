@@ -138,7 +138,7 @@ export default function Catalogo() {
 
   const BadgeDisponibilidade = ({ quantidade }: { quantidade: number }) => {
     if (quantidade === 0) {
-      return <View style={[styles.badge, { backgroundColor: '#F0F0F0' }]}><Text style={[styles.badgeText, { color: '#9E9E9E' }]}>Esgotado</Text></View>;
+      return <View style={[styles.badge, { backgroundColor: '#ECEFF1' }]}><Text style={[styles.badgeText, { color: '#455A64' }]}>Esgotado</Text></View>;
     }
     return <View style={[styles.badge, { backgroundColor: '#E8F5E9' }]}><Text style={[styles.badgeText, { color: '#2E7D32' }]}>{quantidade} disp.</Text></View>;
   };
@@ -397,7 +397,7 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
   legendaReservaTexto: {
-    color: '#00a385', 
+    color: '#00695C', 
     fontSize: 13,
     fontWeight: '600', 
     flex: 1, // Faz o texto ocupar o espaço disponível antes da seta

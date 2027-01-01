@@ -420,7 +420,14 @@ export default function FazerReserva() {
             <View style={styles.modalContent}>
               <Text style={styles.modalTitle}>Data de Início</Text>
               <Calendar 
-                theme={{ todayTextColor: '#1A237E', arrowColor: '#1A237E' }}
+                theme={{
+                  calendarBackground: '#ffffff',
+                  dayTextColor: '#212121',
+                  monthTextColor: '#0d1f30',
+                  textDisabledColor: '#B0BEC5',
+                  todayTextColor: '#065294',
+                  arrowColor: '#065294',
+                }}
                 minDate={hoje}
                 onDayPress={(day) => {
                   setDataInicio(day.dateString);
@@ -441,7 +448,14 @@ export default function FazerReserva() {
             <View style={styles.modalContent}>
               <Text style={styles.modalTitle}>Data de Fim</Text>
               <Calendar 
-                theme={{ todayTextColor: '#1A237E', arrowColor: '#1A237E' }}
+                theme={{
+                  calendarBackground: '#ffffff',
+                  dayTextColor: '#212121',
+                  monthTextColor: '#0d1f30',
+                  textDisabledColor: '#B0BEC5',
+                  todayTextColor: '#065294',
+                  arrowColor: '#065294',
+                }}
                 minDate={dataMinimaFim}
                 onDayPress={(day) => { setDataFim(day.dateString); setModalDataFim(false); }}
               />
@@ -888,8 +902,8 @@ const styles = StyleSheet.create({
   },
   modalTitle: { 
     fontSize: 18, 
-    fontWeight: 'bold', 
-    color: '#212121', 
+    fontWeight: '800', 
+    color: '#0d1f30', 
     marginBottom: 15, 
     textAlign: 'center' 
   },
@@ -903,7 +917,7 @@ const styles = StyleSheet.create({
   },
   modalOpcaoText: { 
     fontSize: 16, 
-    color: '#546E7A', 
+    color: '#334e68', 
     flex: 1 
   },
   modalOpcaoAtiva: { 
@@ -913,12 +927,14 @@ const styles = StyleSheet.create({
   modalCancelar: { 
     marginTop: 15, 
     paddingVertical: 10, 
+    borderRadius: 8,
+    backgroundColor: '#FFEBEE',
     alignItems: 'center' 
   },
   modalCancelarText: { 
-    fontSize: 16, 
+    fontSize: 15, 
     fontWeight: 'bold', 
-    color: '#E53935' 
+    color: '#C62828' 
   },
   btnLimparTudo: { 
     paddingVertical: 6, 
@@ -929,7 +945,7 @@ const styles = StyleSheet.create({
     borderColor: '#ffcdd2', 
   },
   btnLimparTudoText: { 
-    color: '#E53935', 
+    color: '#C62828', 
     fontWeight: 'bold', 
     fontSize: 13 
   },
@@ -981,5 +997,5 @@ const styles = StyleSheet.create({
   btnConfirmar: { backgroundColor: '#065294', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22, height: 50, borderRadius: 12 },
   btnConfirmarText: { color: '#fff', fontSize: 15, fontWeight: '700' },
   avisoIpvcContainer: { flexDirection: 'row', backgroundColor: 'rgba(0,163,133,0.12)', marginHorizontal: 20, marginTop: 15, padding: 12, borderRadius: 12, alignItems: 'center' },
-  avisoIpvcTexto: { color: '#00a385', fontSize: 13, fontWeight: '600', flex: 1, lineHeight: 18 },
+  avisoIpvcTexto: { color: '#00695C', fontSize: 13, fontWeight: '600', flex: 1, lineHeight: 18 },
 });

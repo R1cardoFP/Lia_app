@@ -31,7 +31,6 @@ type RegisterData = {
   email: string;
   password: string;
   phone: string;
-  student_number?: string;
 };
 
 export const AuthContext = createContext<AuthContextType>({} as AuthContextType);
@@ -85,13 +84,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   async function register(data: RegisterData) {
     try {
-      // Bate na tua rota exata: POST /register
       const response = await api.post("/register", {
         name: data.name,
         email: data.email,
         password: data.password,
         phone: data.phone,
-        student_number: data.student_number, // Mapeado para o teu validador Laravel
       });
 
       if (response.data.status === "success") {

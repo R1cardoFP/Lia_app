@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { default as React, useEffect, useState } from 'react';
- import { ActivityIndicator, Alert, FlatList, Image, Modal, Platform, ScrollView, StatusBar, StyleSheet, Switch, Text, TextInput, TouchableHighlight, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, Modal, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableHighlight, TouchableOpacity, View } from 'react-native';
 import { Calendar, LocaleConfig } from 'react-native-calendars';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReserva } from '../../../contexts/reservaContext';
@@ -301,7 +302,7 @@ export default function FazerReserva() {
   if (!temReservaAtiva) {
     return (
       <SafeAreaView style={styles.safeArea}>
-        <StatusBar backgroundColor="#ffffff" barStyle="dark-content" />
+        <StatusBar style="dark" />
 
         {/* HEADER CUSTOMIZADO */}
         <View style={styles.headerCustom}>
@@ -498,7 +499,7 @@ export default function FazerReserva() {
   // ========================================================
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar backgroundColor="#ffffff" barStyle="dark-content" />
+      <StatusBar style="dark" />
 
       {/* HEADER */}
       <View style={styles.headerCarrinho}>

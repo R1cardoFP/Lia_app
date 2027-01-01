@@ -1,8 +1,9 @@
 import ErroConexao from '@/components/ErroConexao';
 import api from "@/services/api";
 import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 type Reserva = {
@@ -142,7 +143,7 @@ export default function Reservas() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar backgroundColor="#ffffff" barStyle="dark-content" />
+      <StatusBar style="dark" />
 
       {/* Header Fixo fora do Scroll para colar no topo */}
       <View style={styles.header}>

@@ -2,8 +2,9 @@ import ErroConexao from '@/components/ErroConexao';
 import { useAuth } from "@/hooks/useAuth";
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { default as React, useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableHighlight, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, ScrollView, StyleSheet, Text, TextInput, TouchableHighlight, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useReserva } from '../../../contexts/reservaContext';
 import api, { API_URL } from '../../../services/api';
@@ -168,7 +169,7 @@ export default function Catalogo() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <StatusBar barStyle="light-content" backgroundColor="#065294" />
+      <StatusBar style="light" />
       <FlatList
         data={equipamentosItens}
         keyExtractor={(item, index) => String(item.id) + index}
@@ -326,7 +327,7 @@ export default function Catalogo() {
             <Text style={{ textAlign: 'center', color: '#9E9E9E', marginTop: 20, paddingHorizontal: 20 }}>
               Nenhum equipamento encontrado com os filtros atuais.
             </Text>
-          ) : null
+          ) : undefined
         }
       />
     </SafeAreaView>

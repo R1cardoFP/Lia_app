@@ -1,8 +1,9 @@
 import { useAuth } from "@/hooks/useAuth";
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
  
 export default function Register() { 
@@ -104,7 +105,7 @@ export default function Register() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
     <View style={styles.container}> 
-      <StatusBar barStyle="light-content" backgroundColor="#00a385" /> 
+      <StatusBar style="light" /> 
        
       {/*   BLOCO SUPERIOR VERDE */} 
       <View style={styles.header}> 

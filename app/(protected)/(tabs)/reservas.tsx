@@ -50,38 +50,28 @@ export default function Reservas() {
   
   const getStatusStyles = (stateId: number) => {
     switch (stateId) {
-
-      case 1: // Pendente
-        return { grupo: 'Ativas', texto: 'Pendente', sc: '#F0F0F0', tc: '#9E9E9E' }; // Cinzento claro / Cinzento escuro
-      
-      case 2: // Autorizada
-        return { grupo: 'Ativas', texto: 'Autorizada', sc: '#E8F5E9', tc: '#2E7D32' }; // Verde claro / Verde forte
-      
-      case 4: // Em Atraso
-        return { grupo: 'Ativas', texto: 'Em atraso', sc: 'rgba(192, 80, 96, 0.12)', tc: '#c05060' }; // Vermelho claro / Vermelho forte
-      
-      case 7: // Material Entregue ao Reservante
-        return { grupo: 'Ativas', texto: 'Entregue', sc: '#E8F5E9', tc: '#2E7D32' }; // Verde
-
-      case 5: // Concluída
-        return { grupo: 'Concluídas', texto: 'Concluida', sc: '#E8F5E9', tc: '#2E7D32' }; // Verde
-      
-      case 6: // Concluída Fora de Prazo
-        return { grupo: 'Concluídas', texto: 'Concluída', sc: '#E8F5E9', tc: '#2E7D32' }; // Vermelho
-      
-      case 8: // Material Devolvido
-        return { grupo: 'Concluídas', texto: 'Devolvido', sc: '#E8F5E9', tc: '#2E7D32' }; // Verde
-      
-      case 9: // Material Devolvido Fora do Prazo
-        return { grupo: 'Concluídas', texto: 'Devolvido (Fora do Prazo)', sc: '#E8F5E9', tc: '#2E7D32' }; // Verde
-
-      case 3: // Não Autorizada
-        return { grupo: 'Recusadas', texto: 'Recusada', sc: 'rgba(192, 80, 96, 0.12)', tc: '#c05060' }; 
+      case 1:
+        return { grupo: 'Ativas', texto: 'Pendente', sc: '#ECEFF1', tc: '#455A64' };
+      case 2:
+        return { grupo: 'Ativas', texto: 'Autorizada', sc: '#E8F5E9', tc: '#2E7D32' };
+      case 3:
+        return { grupo: 'Não autorizadas', texto: 'Não autorizada', sc: '#FFEBEE', tc: '#C62828' };
+      case 4:
+        return { grupo: 'Ativas', texto: 'Em atraso', sc: '#FFEBEE', tc: '#C62828' };
+      case 5:
+        return { grupo: 'Concluídas', texto: 'Concluída', sc: '#E8F5E9', tc: '#2E7D32' };
+      case 6:
+        return { grupo: 'Concluídas', texto: 'Concluída fora de prazo', sc: '#FFF8E1', tc: '#B45309' };
+      case 7:
+        return { grupo: 'Ativas', texto: 'Material entregue', sc: '#E8F5E9', tc: '#2E7D32' };
+      case 8:
+        return { grupo: 'Concluídas', texto: 'Devolvido', sc: '#E8F5E9', tc: '#2E7D32' };
+      case 9:
+        return { grupo: 'Concluídas', texto: 'Devolvido fora de prazo', sc: '#FFF8E1', tc: '#B45309' };
       case 10:
-      return { grupo: 'Canceladas', texto: 'Cancelada', sc: '#F0F0F0', tc: '#9E9E9E' };
-
+        return { grupo: 'Canceladas', texto: 'Cancelada', sc: '#ECEFF1', tc: '#455A64' };
       default:
-        return { grupo: 'Todas', texto: 'Desconhecido', sc: '#F0F0F0', tc: '#9E9E9E'  };
+        return { grupo: 'Todas', texto: 'Desconhecido', sc: '#ECEFF1', tc: '#455A64' };
     }
   };
   const formatarDataLateral = (dataString: string) => {
@@ -152,13 +142,13 @@ export default function Reservas() {
         
         {/* Filtros / Chips */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsContainer} >
-          {['Todas', 'Ativas', 'Concluídas', 'Recusadas', 'Canceladas'].map((item) => (
+          {['Todas', 'Ativas', 'Concluídas', 'Não autorizadas', 'Canceladas'].map((filtroOpcao) => (
             <TouchableOpacity 
-              key={item} 
-              style={[styles.chip, filtro === item && styles.chipActive]} 
-              onPress={() => setFiltro(item)}
+              key={filtroOpcao} 
+              style={[styles.chip, filtro === filtroOpcao && styles.chipActive]} 
+              onPress={() => setFiltro(filtroOpcao)}
             >
-              <Text style={[styles.chipText, filtro === item && styles.chipTextActive]}>{item}</Text>
+              <Text style={[styles.chipText, filtro === filtroOpcao && styles.chipTextActive]}>{filtroOpcao}</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>

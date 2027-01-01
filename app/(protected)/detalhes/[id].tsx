@@ -306,7 +306,7 @@ export default function DetalhesEquipamento() {
           <TouchableOpacity 
             style={[styles.btnReservar, { backgroundColor: '#757575' }]} 
             onPress={() => {
-              Alert.alert('Nova Reserva', 'Para requisitar este item, por favor inicia uma nova sessão de reserva indicando o período.', [
+              Alert.alert('Nova Reserva', 'Para requisitar este equipamento, inicia primeiro uma reserva indicando o período.', [
                 { text: 'Ir para Reservar', onPress: () => router.push('/fazer-reserva') },
                 { text: 'Cancelar', style: 'cancel' }
               ]);

@@ -134,7 +134,7 @@ export default function FazerReserva() {
   const handleCancelarReserva = () => {
     Alert.alert(
       "Cancelar Reserva",
-      "Tens a certeza que queres cancelar? Todos os dados e itens escolhidos serão limpos.",
+      "Tens a certeza que queres cancelar? Todos os dados e equipamentos escolhidos serão limpos.",
       [
         { text: "Não", style: "cancel" },
         { 
@@ -585,7 +585,7 @@ export default function FazerReserva() {
             const isFirstKit = item.is_kit && (index === 0 || !reserva.itens[index - 1]?.is_kit);
             return (
               <View style={{ marginBottom: 2 }}>
-                {isFirstItem && <Text style={styles.sectionTitle}>ITENS ADICIONADOS</Text>}
+                {isFirstItem && <Text style={styles.sectionTitle}>EQUIPAMENTOS ADICIONADOS</Text>}
                 {isFirstKit && <Text style={[styles.sectionTitle, { marginTop: 22 }]}>KITS ADICIONADOS</Text>}
 
                 <TouchableHighlight

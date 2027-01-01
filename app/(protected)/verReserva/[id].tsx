@@ -103,26 +103,27 @@ export default function DetalheReservaPage() {
   const getStatusStyles = (stateId: number) => {
     switch (stateId) {
       case 1: 
-        return { texto: 'Pendente', sc: '#F0F0F0', tc: '#9E9E9E' };
+        return { texto: 'Pendente', sc: '#ECEFF1', tc: '#455A64' };
       case 2: 
         return { texto: 'Autorizada', sc: '#E8F5E9', tc: '#2E7D32' };
       case 3: 
-        return { texto: 'Recusada', sc: 'rgba(192, 80, 96, 0.12)', tc: '#c05060' };
+        return { texto: 'Não autorizada', sc: '#FFEBEE', tc: '#C62828' };
       case 4: 
-        return { texto: 'Em atraso', sc: 'rgba(192, 80, 96, 0.12)', tc: '#c05060' };
+        return { texto: 'Em atraso', sc: '#FFEBEE', tc: '#C62828' };
       case 5: 
-      case 6: 
         return { texto: 'Concluída', sc: '#E8F5E9', tc: '#2E7D32' };
+      case 6: 
+        return { texto: 'Concluída fora de prazo', sc: '#FFF8E1', tc: '#B45309' };
       case 7: 
-        return { texto: 'Entregue', sc: '#E8F5E9', tc: '#2E7D32' };
+        return { texto: 'Material entregue', sc: '#E8F5E9', tc: '#2E7D32' };
       case 8: 
         return { texto: 'Devolvido', sc: '#E8F5E9', tc: '#2E7D32' };
       case 9: 
-        return { texto: 'Devolvido (Fora do Prazo)', sc: '#E8F5E9', tc: '#2E7D32' };
+        return { texto: 'Devolvido fora de prazo', sc: '#FFF8E1', tc: '#B45309' };
       case 10:
-        return { texto: 'Cancelada', sc: '#F0F0F0', tc: '#9E9E9E' };
+        return { texto: 'Cancelada', sc: '#ECEFF1', tc: '#455A64' };
       default:
-        return { texto: 'Desconhecido', sc: '#F0F0F0', tc: '#9E9E9E' };
+        return { texto: 'Desconhecido', sc: '#ECEFF1', tc: '#455A64' };
     }
   };
 
@@ -257,7 +258,7 @@ export default function DetalheReservaPage() {
           {/* Equipamentos Reservados */}
           {reserva.itens && reserva.itens.length > 0 && (
             <View style={styles.sectionContainer}>
-              <Text style={styles.sectionTitle}>ITENS RESERVADOS</Text>
+              <Text style={styles.sectionTitle}>EQUIPAMENTOS RESERVADOS</Text>
               {reserva.itens.map((item, index) => (
                 <TouchableHighlight 
                   key={`item-${item.id}-${index}`} 

@@ -142,7 +142,7 @@ export default function Perfil() {
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
             <Text style={styles.statNumberDark}>{stats.itens_usados}</Text>
-            <Text style={styles.statLabel}>Itens usados</Text>
+            <Text style={styles.statLabel}>Equipamentos usados</Text>
           </View>
         </View>
 

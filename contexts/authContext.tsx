@@ -9,6 +9,7 @@ type User = {
   name: string;
   email: string;
   phone: string | number;
+  tipo_user?: number | string | null;
   n_aluno?: string | null;
   curso?: string | null;
   user_type_id: number;

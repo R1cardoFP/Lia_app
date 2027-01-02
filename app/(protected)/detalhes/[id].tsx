@@ -310,6 +310,13 @@ export default function DetalhesEquipamento() {
           <TouchableOpacity 
             style={styles.btnReservar} 
             onPress={() => {
+              if (Platform.OS === 'web') {
+                const irReservar = typeof window !== 'undefined' && window.confirm(
+                  'Para requisitar este equipamento, inicia primeiro uma reserva indicando o período.\n\nQueres ir para Reservar agora?'
+                );
+                if (irReservar) router.push('/fazer-reserva');
+                return;
+              }
               Alert.alert('Nova Reserva', 'Para requisitar este equipamento, inicia primeiro uma reserva indicando o período.', [
                 { text: 'Ir para Reservar', onPress: () => router.push('/fazer-reserva') },
                 { text: 'Cancelar', style: 'cancel' }

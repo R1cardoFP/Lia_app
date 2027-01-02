@@ -86,38 +86,37 @@ export default function FazerReserva() {
 
   const handleIniciarReserva = () => {
     if (!dataInicio || !dataFim || !motivo || !centroCusto) {
-      Alert.alert('Atenção', 'Por favor, preenche as datas, o motivo e o centro de custo.');
+      mostrarResultadoSubmissao('Atenção', 'Por favor, preenche as datas, o motivo e o centro de custo.');
       return;
     }
     if (isCiclica && !diaCiclico) {
-      Alert.alert('Atenção', 'Como ativaste a reserva cíclica, tens de escolher o dia da semana.');
+      mostrarResultadoSubmissao('Atenção', 'Como ativaste a reserva cíclica, tens de escolher o dia da semana.');
       return;
     }
 
-
     if (isCiclica && diaCiclico !== null) {
-    const start = new Date(dataInicio + 'T00:00:00');
-    const end = new Date(dataFim + 'T00:00:00');
-    
-    let diaEncontrado = false;
-    const d = new Date(start);
-    
-    while (d <= end) {
-      if (d.getDay() === diaCiclico.id) {
-        diaEncontrado = true;
-        break; 
+      const start = new Date(dataInicio + 'T00:00:00');
+      const end = new Date(dataFim + 'T00:00:00');
+      
+      let diaEncontrado = false;
+      const d = new Date(start);
+      
+      while (d <= end) {
+        if (d.getDay() === diaCiclico.id) {
+          diaEncontrado = true;
+          break; 
+        }
+        d.setDate(d.getDate() + 1);
       }
-      d.setDate(d.getDate() + 1);
-    }
 
-    if (!diaEncontrado) {
-      Alert.alert(
-        'Período Inválido', 
-        `O dia escolhido (${diaCiclico.label}) não ocorre nenhuma vez entre as datas ${formatarData(dataInicio)} e ${formatarData(dataFim)}.`
-      );
-      return; // Trava o utilizador aqui!
+      if (!diaEncontrado) {
+        mostrarResultadoSubmissao(
+          'Período Inválido', 
+          `O dia escolhido (${diaCiclico.label}) não ocorre nenhuma vez entre as datas ${formatarData(dataInicio)} e ${formatarData(dataFim)}.`
+        );
+        return;
+      }
     }
-  }
 
     iniciarReserva({
       dataInicio,
@@ -131,7 +130,27 @@ export default function FazerReserva() {
     router.push('/catalogo');
   };
 
+  const limparFormularioReserva = () => {
+    setDataInicio('');
+    setDataFim('');
+    setMotivo('');
+    setCentroCusto(null);
+    setIsCiclica(false);
+    setDiaCiclico(null);
+    limparReserva();
+  };
+
   const handleCancelarReserva = () => {
+    if (Platform.OS === 'web') {
+      const confirmar = typeof window !== 'undefined' && window.confirm(
+        "Tens a certeza que queres cancelar? Todos os dados e equipamentos escolhidos serão limpos."
+      );
+      if (confirmar) {
+        limparFormularioReserva();
+      }
+      return;
+    }
+
     Alert.alert(
       "Cancelar Reserva",
       "Tens a certeza que queres cancelar? Todos os dados e equipamentos escolhidos serão limpos.",
@@ -140,15 +159,7 @@ export default function FazerReserva() {
         { 
           text: "Sim, Cancelar", 
           style: "destructive", 
-          onPress: () => {
-            setDataInicio('');
-            setDataFim('');
-            setMotivo('');
-            setCentroCusto(null);
-            setIsCiclica(false);
-            setDiaCiclico(null);
-            limparReserva();
-          } 
+          onPress: limparFormularioReserva 
         }
       ]
     );

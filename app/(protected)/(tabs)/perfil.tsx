@@ -2,7 +2,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Alert, Image, Linking, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, Linking, Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import api, { API_URL } from '../../../services/api';
 
@@ -79,7 +79,15 @@ export default function Perfil() {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    if (Platform.OS === 'web') {
+      const confirmar = typeof window !== 'undefined' && window.confirm("Tens a certeza que pretendes sair?");
+      if (confirmar) {
+        await logout();
+      }
+      return;
+    }
+
     Alert.alert(
       "Terminar Sessão",
       "Tens a certeza que pretendes sair?",
@@ -197,7 +205,7 @@ export default function Perfil() {
             {/* TELEMÓVEL */}
             <TouchableOpacity
               style={styles.ajudaContacto}
-              onPress={() => Linking.openURL('tel:+351912345678')}
+              onPress={() => Linking.openURL('tel:258919700')}
             >
               <View style={[styles.ajudaContactoIcon, { backgroundColor: '#E8F5E9' }]}>
                 <Ionicons name="call-outline" size={20} color="#2E7D32" />

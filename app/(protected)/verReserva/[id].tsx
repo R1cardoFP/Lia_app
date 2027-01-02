@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, TouchableHighlight, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Platform, ScrollView, StyleSheet, Text, TouchableHighlight, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import api, { API_URL } from "../../../services/api";
 
@@ -66,24 +66,20 @@ export default function DetalheReservaPage() {
     if (id) fetchDetalheReserva();
   }, [id]);
 
-  const handleCancelarReserva = () => {
-    Alert.alert(
-      "Cancelar Reserva",
-      "Tens a certeza que queres cancelar este pedido? Os equipamentos deixarão de estar reservados para ti.",
-      [
-        { text: "Voltar Atrás", style: "cancel" },
-        { text: "Sim, Cancelar", style: "destructive", onPress: submeterCancelamento }
-      ]
-    );
-  };
-
   const submeterCancelamento = async () => {
     try {
-      // Pedido simplificado utilizando a configuração global da tua instância da API
       const response = await api.post(`/reservas/${id}/cancelar`, {});
 
       if (response.data.status === 'success') {
         setReserva(prev => prev ? { ...prev, reserve_state_id: 10 } : null);
+
+        if (Platform.OS === 'web') {
+          if (typeof window !== 'undefined') {
+            window.alert("Cancelada\n\nA tua reserva foi cancelada com sucesso.");
+          }
+          router.replace('/reservas');
+          return;
+        }
 
         Alert.alert("Cancelada", "A tua reserva foi cancelada com sucesso.", [
           { 
@@ -96,8 +92,33 @@ export default function DetalheReservaPage() {
       }
     } catch (error: any) {
       const mensagemErro = error.response?.data?.message || "Ocorreu um erro ao cancelar.";
+      if (Platform.OS === 'web') {
+        if (typeof window !== 'undefined') window.alert(`Erro\n\n${mensagemErro}`);
+        return;
+      }
       Alert.alert("Erro", mensagemErro);
     }
+  };
+
+  const handleCancelarReserva = () => {
+    if (Platform.OS === 'web') {
+      const confirmar = typeof window !== 'undefined' && window.confirm(
+        "Tens a certeza que queres cancelar este pedido? Os equipamentos deixarão de estar reservados para ti."
+      );
+      if (confirmar) {
+        submeterCancelamento();
+      }
+      return;
+    }
+
+    Alert.alert(
+      "Cancelar Reserva",
+      "Tens a certeza que queres cancelar este pedido? Os equipamentos deixarão de estar reservados para ti.",
+      [
+        { text: "Voltar Atrás", style: "cancel" },
+        { text: "Sim, Cancelar", style: "destructive", onPress: submeterCancelamento }
+      ]
+    );
   };
 
   const getStatusStyles = (stateId: number) => {
@@ -264,7 +285,7 @@ export default function DetalheReservaPage() {
                   key={`item-${item.id}-${index}`} 
                   style={styles.cardLista}
                   underlayColor="#E8EAF6"
-                  onPress={() => router.push(`/(protected)/detalhes/${item.id}`)}
+                  onPress={() => router.push(`/(protected)/detalhes/${item.id}?tipo=item`)}
                 >
                   <View style={styles.cardContentInternal}>
                     {item.image ? (
@@ -299,7 +320,7 @@ export default function DetalheReservaPage() {
                   key={`kit-${kit.id}-${index}`} 
                   style={styles.cardLista}
                   underlayColor="#E8EAF6"
-                  onPress={() => router.push(`/(protected)/detalhes/${kit.id}`)}
+                  onPress={() => router.push(`/(protected)/detalhes/${kit.id}?tipo=kit`)}
                 >
                   <View style={styles.cardContentInternal}>
                     {kit.image ? (

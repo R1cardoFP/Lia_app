@@ -1,19 +1,60 @@
 import ErroConexao from '@/components/ErroConexao';
 import api from "@/services/api";
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+type LinhaItemHistorico = {
+  quantity?: number;
+  item?: { nome?: string | null } | null;
+};
+
+type LinhaKitHistorico = {
+  quantity?: number;
+  kit?: { name?: string | null } | null;
+};
 
 type Reserva = {
   id: number;
   reserve_state_id: number; 
   start_date: string;    
   end_date: string;      
+  description?: string | null;
   item_name?: string;    
-  reserve_state?: { name: string }; 
+  item_reserves?: LinhaItemHistorico[];
+  kit_reserves?: LinhaKitHistorico[];
+  reserve_state?: { name?: string; description?: string } | null; 
 };
+
+function obterResumoEquipamentos(r: Reserva): string {
+  const nomes: string[] = [];
+
+  for (const kr of r.kit_reserves ?? []) {
+    const nomeKit = kr.kit?.name?.trim();
+    if (nomeKit) {
+      const qtd = Number(kr.quantity ?? 1);
+      nomes.push(qtd > 1 ? `${qtd} × ${nomeKit}` : nomeKit);
+    }
+  }
+
+  for (const ir of r.item_reserves ?? []) {
+    const nomeItem = ir.item?.nome?.trim();
+    if (nomeItem) {
+      const qtd = Number(ir.quantity ?? 1);
+      nomes.push(qtd > 1 ? `${qtd} × ${nomeItem}` : nomeItem);
+    }
+  }
+
+  if (nomes.length === 1) return nomes[0];
+  if (nomes.length > 1) {
+    const ultimo = nomes[nomes.length - 1];
+    return `${nomes.slice(0, -1).join(', ')} e ${ultimo}`;
+  }
+
+  return r.item_name?.trim() || r.description?.trim() || `Reserva n.º ${r.id}`;
+}
 
 export default function Reservas() {
   const router = useRouter();
@@ -23,8 +64,9 @@ export default function Reservas() {
   const [filtro, setFiltro] = useState('Todas');
   const [erroConexao, setErroConexao] = useState(false);
 
-  const fetchReservas = async () => {
+  const fetchReservas = useCallback(async () => {
     try {
+      setErroConexao(false);
       const response = await api.get('/reservas/historico');
       if (response.data.status === 'success') {
         setReservas(response.data.data);
@@ -36,11 +78,13 @@ export default function Reservas() {
       setLoading(false);
       setRefreshing(false);
     }
-  };
-
-  useEffect(() => {
-    fetchReservas();
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchReservas();
+    }, [fetchReservas])
+  );
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -208,7 +252,7 @@ export default function Reservas() {
                     {/* Informações da BD */}
                     <View style={styles.infoContainer}>
                       <Text style={styles.itemName} numberOfLines={1}>
-                        {r.item_name || "Equipamento/Kit"}
+                        {obterResumoEquipamentos(r)}
                       </Text>
                       <Text style={styles.itemDate}>{periodoTexto}</Text>
                     </View>

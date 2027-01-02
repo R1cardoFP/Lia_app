@@ -1,17 +1,19 @@
-import React, { createContext, ReactNode, useContext, useState } from 'react';
-
+import React, { createContext, ReactNode, useCallback, useContext, useState } from 'react';
 
 export interface ItemReserva {
   id: number;
   nome?: string;
-  name?: string; 
+  name?: string;
+  model?: string | null;
+  description?: string | null;
+  image?: string | null;
   is_kit: boolean;
   price_day?: number | string | null;
+  quantidade?: number;
   quantidadeSelecionada: number;
-  [key: string]: any; 
+  [key: string]: any;
 }
 
-// 2. Definir a estrutura do Estado da Reserva
 export interface EstadoReserva {
   dataInicio: string;
   dataFim: string;
@@ -19,21 +21,23 @@ export interface EstadoReserva {
   curso: string;
   centroCusto: string | number;
   isCiclica: boolean;
-  diaCiclico: number | string | null;
+  diaCiclico: number | null;
   itens: ItemReserva[];
 }
 
-// 3. Definir o que o Contexto vai exportar para os ecrãs
 interface ReservaContextType {
   reserva: EstadoReserva;
   iniciarReserva: (dadosIniciais: Partial<EstadoReserva>) => void;
+  atualizarDadosReserva: (dados: Partial<EstadoReserva>) => void;
   adicionarItem: (item: any, quantidade: number) => void;
+  alterarQuantidade: (itemId: number, isKit: boolean, novaQuantidade: number) => void;
   removerItem: (itemId: number, isKit: boolean) => void;
   limparReserva: () => void;
+  temDatasSelecionadas: boolean;
   temReservaAtiva: boolean;
+  totalItensCarrinho: number;
 }
 
-// Correção do erro 1: Passar valor inicial e tipar o Contexto
 const ReservaContext = createContext<ReservaContextType | undefined>(undefined);
 
 const estadoInicial: EstadoReserva = {
@@ -44,65 +48,121 @@ const estadoInicial: EstadoReserva = {
   centroCusto: '',
   isCiclica: false,
   diaCiclico: null,
-  itens: [] // Correção do erro 4: Agora o TS sabe que este array receberá itens
+  itens: [],
 };
 
-// Correção do erro 2: Tipar o children usando ReactNode
 export function ReservaProvider({ children }: { children: ReactNode }) {
   const [reserva, setReserva] = useState<EstadoReserva>(estadoInicial);
 
-  // Correção do erro 3: dadosIniciais tipados como Partial do estado
-  const iniciarReserva = (dadosIniciais: Partial<EstadoReserva>) => {
-    setReserva({
-      ...estadoInicial,
-      ...dadosIniciais,
-      itens: []
-    } as EstadoReserva);
-  };
+  const atualizarDadosReserva = useCallback((dados: Partial<EstadoReserva>) => {
+    setReserva((atual) => ({
+      ...atual,
+      ...dados,
+    }));
+  }, []);
 
-  const adicionarItem = (item: any, quantidade: number) => {
+  const iniciarReserva = useCallback((dadosIniciais: Partial<EstadoReserva>) => {
+    setReserva((atual) => ({
+      ...atual,
+      ...dadosIniciais,
+    }));
+  }, []);
+
+  const adicionarItem = useCallback((item: any, quantidade: number) => {
+    const isKit = Boolean(item.is_kit);
+    const idNum = Number(item.id);
+    const qtdLimpa = Math.max(1, Number(quantidade) || 1);
+
     setReserva((reservaAtual) => {
-      const itemExistenteIndex = reservaAtual.itens.findIndex(
-        (i) => i.id === item.id && i.is_kit === item.is_kit
+      const idx = reservaAtual.itens.findIndex(
+        (i) => Number(i.id) === idNum && Boolean(i.is_kit) === isKit
       );
 
-      let novosItens = [...reservaAtual.itens];
+      const novosItens = [...reservaAtual.itens];
+      const maxStock = Number(item.quantidade ?? item.kit_unities_count ?? item.item_unities_count ?? qtdLimpa);
 
-      if (itemExistenteIndex > -1) {
-        novosItens[itemExistenteIndex].quantidadeSelecionada = quantidade;
+      if (idx > -1) {
+        novosItens[idx] = {
+          ...novosItens[idx],
+          ...item,
+          id: idNum,
+          nome: item.nome || item.name || novosItens[idx].nome,
+          is_kit: isKit,
+          quantidade: maxStock > 0 ? maxStock : novosItens[idx].quantidade,
+          quantidadeSelecionada: maxStock > 0 ? Math.min(qtdLimpa, maxStock) : qtdLimpa,
+        };
       } else {
         novosItens.push({
           ...item,
-          quantidadeSelecionada: quantidade
+          id: idNum,
+          nome: item.nome || item.name || 'Equipamento',
+          is_kit: isKit,
+          quantidade: maxStock,
+          quantidadeSelecionada: maxStock > 0 ? Math.min(qtdLimpa, maxStock) : qtdLimpa,
         });
       }
 
       return { ...reservaAtual, itens: novosItens };
     });
-  };
+  }, []);
 
-  const removerItem = (itemId: number, isKit: boolean) => {
+  const alterarQuantidade = useCallback((itemId: number, isKit: boolean, novaQuantidade: number) => {
+    setReserva((reservaAtual) => {
+      if (novaQuantidade <= 0) {
+        return {
+          ...reservaAtual,
+          itens: reservaAtual.itens.filter(
+            (i) => !(Number(i.id) === Number(itemId) && Boolean(i.is_kit) === Boolean(isKit))
+          ),
+        };
+      }
+
+      return {
+        ...reservaAtual,
+        itens: reservaAtual.itens.map((i) =>
+          Number(i.id) === Number(itemId) && Boolean(i.is_kit) === Boolean(isKit)
+            ? { ...i, quantidadeSelecionada: novaQuantidade }
+            : i
+        ),
+      };
+    });
+  }, []);
+
+  const removerItem = useCallback((itemId: number, isKit: boolean) => {
     setReserva((reservaAtual) => ({
       ...reservaAtual,
-      itens: reservaAtual.itens.filter((i) => !(i.id === itemId && i.is_kit === isKit))
+      itens: reservaAtual.itens.filter(
+        (i) => !(Number(i.id) === Number(itemId) && Boolean(i.is_kit) === Boolean(isKit))
+      ),
     }));
-  };
+  }, []);
 
-  const limparReserva = () => {
+  const limparReserva = useCallback(() => {
     setReserva(estadoInicial);
-  };
+  }, []);
 
-  const temReservaAtiva = reserva.dataInicio !== '';
+  const temDatasSelecionadas = Boolean(reserva.dataInicio && reserva.dataFim);
+  const temReservaAtiva = reserva.itens.length > 0 || temDatasSelecionadas;
+  const totalItensCarrinho = reserva.itens.reduce(
+    (soma, item) => soma + (Number(item.quantidadeSelecionada) || 1),
+    0
+  );
 
   return (
-    <ReservaContext.Provider value={{
-      reserva,
-      iniciarReserva,
-      adicionarItem,
-      removerItem,
-      limparReserva,
-      temReservaAtiva
-    }}>
+    <ReservaContext.Provider
+      value={{
+        reserva,
+        iniciarReserva,
+        atualizarDadosReserva,
+        adicionarItem,
+        alterarQuantidade,
+        removerItem,
+        limparReserva,
+        temDatasSelecionadas,
+        temReservaAtiva,
+        totalItensCarrinho,
+      }}
+    >
       {children}
     </ReservaContext.Provider>
   );

@@ -1,8 +1,9 @@
 import { useAuth } from "@/hooks/useAuth";
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
  
 export default function Register() { 
@@ -10,7 +11,6 @@ export default function Register() {
   const { register } = useAuth();
  
   const [name, setName] = useState(''); 
-  const [studentNumber, setStudentNumber] = useState(''); 
   const [email, setEmail] = useState(''); 
   const [phone, setPhone] = useState(''); 
   const [confirmPassword, setConfirmPassword] = useState(''); 
@@ -28,38 +28,32 @@ export default function Register() {
     const nameTrimmed = name.trim();
     const emailTrimmed = email.trim();
     const phoneTrimmed = phone.trim();
-    const studentTrimmed = studentNumber.trim();
 
-    
     if (!nameTrimmed || !emailTrimmed || !phoneTrimmed || !password || !confirmPassword) {
-      setResultado('Por favor, preencha todos os campos obrigatórios.');
+      setResultado('Por favor, preenche todos os campos obrigatórios.');
       setIsError(true);
       return;
     }
 
-    
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(emailTrimmed)) {
-      setResultado('Por favor, introduza um formato de email válido.');
+      setResultado('Por favor, introduz um formato de email válido.');
       setIsError(true);
       return;
     }
 
-    
     if (!/^[0-9]{9}$/.test(phoneTrimmed)) {
       setResultado('O número de telemóvel deve conter exatamente 9 dígitos.');
       setIsError(true);
       return;
     }
 
-    
-    if (password.length < 6) {
-      setResultado('A password deve ter pelo menos 6 caracteres.');
+    if (password.length < 8) {
+      setResultado('A password deve ter pelo menos 8 caracteres.');
       setIsError(true);
       return;
     }
 
-    
     if (password !== confirmPassword) {
       setResultado('As passwords introduzidas não são iguais.');
       setIsError(true);
@@ -67,12 +61,11 @@ export default function Register() {
     }
 
     try { 
-    await register({
+      await register({
         name: nameTrimmed,
         email: emailTrimmed,
         password: password,
         phone: phoneTrimmed,
-        student_number: studentTrimmed ? studentTrimmed : undefined
       }); 
       
       setIsError(false);
@@ -83,17 +76,14 @@ export default function Register() {
       const res = error.response;
 
       if (!res) {
-        // Sem resposta = sem ligação ao servidor
-        setResultado('Não foi possível conectar ao servidor. Verifique a rede.');
+        setResultado('Não foi possível ligar ao servidor. Verifica a rede.');
       } else if (res.status === 422 && res.data?.errors) {
-        // Erro de validação: mostra a 1ª mensagem específica (ex.: email duplicado, já em PT)
         const primeiroErro = (Object.values(res.data.errors)[0] as string[])?.[0];
-        setResultado(primeiroErro || 'Verifique os dados introduzidos.');
+        setResultado(primeiroErro || 'Verifica os dados introduzidos.');
       } else if (res.status >= 500) {
-        // Erro interno do servidor / base de dados
-        setResultado('Erro no servidor, tente novamente mais tarde.');
+        setResultado('Erro no servidor, tenta novamente mais tarde.');
       } else {
-        setResultado(res.data?.message || 'Ocorreu um erro. Tente novamente.');
+        setResultado(res.data?.message || 'Ocorreu um erro. Tenta novamente.');
       }
     }
   }; 
@@ -104,24 +94,24 @@ export default function Register() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
     <View style={styles.container}> 
-      <StatusBar barStyle="light-content" backgroundColor="#00a385" /> 
+      <StatusBar style="light" /> 
        
-      {/*   BLOCO SUPERIOR VERDE */} 
+      {/* BLOCO SUPERIOR VERDE */} 
       <View style={styles.header}> 
         <SafeAreaView edges={['top']}> 
           <Text style={styles.headerTitle}>Criar conta</Text> 
-          <Text style={styles.headerSubtitle}>Preencha os seus dados</Text> 
+          <Text style={styles.headerSubtitle}>Preenche os teus dados</Text> 
         </SafeAreaView> 
       </View> 
  
-      {/*    BLOCO BRANCO INFERIOR */} 
+      {/* BLOCO BRANCO INFERIOR */} 
       <View style={styles.formContainer}> 
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 30 }}> 
            
           <View style={styles.inputGroup}> 
              
-            {/*      Campo: Nome */} 
-            <Text style={styles.label}>Nome</Text> 
+            {/* Campo: Nome */} 
+            <Text style={styles.label}>Nome completo</Text> 
             <View style={styles.inputWrapper}> 
               <Feather name="user" size={14} color="#b0bfcc" style={styles.inputIcon} /> 
               <TextInput  
@@ -133,20 +123,7 @@ export default function Register() {
               /> 
             </View> 
  
-            {/*     Campo: Nº Estudante */} 
-            <Text style={styles.label}>Nº Estudante <Text style={{ textTransform: 'none', fontWeight: 'normal', color: '#a0aec0' }}>(opcional)</Text></Text>
-            <View style={styles.inputWrapper}> 
-              <Feather name="user-check" size={14} color="#b0bfcc" style={styles.inputIcon} /> 
-              <TextInput  
-                style={styles.inp}  
-                placeholder="14675"  
-                placeholderTextColor="#b0bfcc" 
-                value={studentNumber} 
-                onChangeText={setStudentNumber} 
-              /> 
-            </View> 
- 
-            {/*       Campo: Email */} 
+            {/* Campo: Email */} 
             <Text style={styles.label}>Email</Text> 
             <View style={styles.inputWrapper}> 
               <Feather name="mail" size={14} color="#b0bfcc" style={styles.inputIcon} /> 
@@ -223,7 +200,7 @@ export default function Register() {
           </TouchableOpacity> 
  
           <Text style={styles.bottomLoginText}> 
-            Já tem conta? <Text style={styles.bottomLoginLink} onPress={() => router.push('/login')}>Entrar</Text> 
+            Já tens conta? <Text style={styles.bottomLoginLink} onPress={() => router.push('/login')}>Entrar</Text> 
           </Text> 
  
           {/*  /  Mensagem de feedback da API */} 
@@ -258,7 +235,7 @@ const styles = StyleSheet.create({
   }, 
   headerSubtitle: { 
     fontSize: 12, 
-    color: 'rgba(255,255,255,0.65)', 
+    color: 'rgba(255,255,255,0.88)', 
     marginTop: 3, 
   }, 
   formContainer: { 

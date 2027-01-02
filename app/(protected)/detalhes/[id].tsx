@@ -45,51 +45,53 @@ export default function DetalhesEquipamento() {
 
 
   useEffect(() => {
-    carregarDetalhes();
-  }, [id]);
+    let active = true;
 
-  // Se o item já estiver no carrinho, começa com a quantidade que estava lá guardada
-  useEffect(() => {
-    if (item && temReservaAtiva) {
-      const itemNoCarrinho = reserva.itens.find((i: ItemCarrinho) => i.id === item.id && i.is_kit === item.is_kit);
-      if (itemNoCarrinho) {
-        setQuantidadeSelecionada(itemNoCarrinho.quantidadeSelecionada);
-      }
-    }
-  }, [item]);
-
-  const carregarDetalhes = async () => {
-    try {
-      const tipoParam = tipo || 'item'; // fallback seguro
-
-      let endpoint = `/item/${id}?tipo=${tipoParam}`;
-      if (temReservaAtiva) {
-        endpoint += `&start_date=${reserva.dataInicio}&end_date=${reserva.dataFim}`;
-      }
-
-      const response = await api.get(endpoint);
-
-      if (response.data.status === 'success') {
-        setItem(response.data.data);
-      }
-
-      // Datas ocupadas / esgotadas do calendário
+    const carregar = async () => {
       try {
-        const datasResponse = await api.get(`/item/${id}/datas-esgotadas?tipo=${tipoParam}`);
-        if (datasResponse.data.status === 'success') {
-          setDatasOcupadas(datasResponse.data.data.dias || {});
-          setTotalUnidades(datasResponse.data.data.total || 0);
-        }
-      } catch (err) {
-        console.log('Aviso: Não foi possível carregar as datas do calendário', err);
-      }
+        const tipoParam = tipo || 'item';
 
-    } catch (error) {
-      console.log('Erro ao carregar detalhes:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+        let endpoint = `/item/${id}?tipo=${tipoParam}`;
+        if (temReservaAtiva) {
+          endpoint += `&start_date=${reserva.dataInicio}&end_date=${reserva.dataFim}`;
+        }
+
+        const response = await api.get(endpoint);
+
+        if (active && response.data.status === 'success') {
+          const dadosEquipamento = response.data.data;
+          setItem(dadosEquipamento);
+          if (dadosEquipamento && temReservaAtiva) {
+            const itemNoCarrinho = reserva.itens.find(
+              (i: ItemCarrinho) => i.id === dadosEquipamento.id && i.is_kit === dadosEquipamento.is_kit
+            );
+            if (itemNoCarrinho) {
+              setQuantidadeSelecionada(itemNoCarrinho.quantidadeSelecionada);
+            }
+          }
+        }
+
+        try {
+          const datasResponse = await api.get(`/item/${id}/datas-esgotadas?tipo=${tipoParam}`);
+          if (active && datasResponse.data.status === 'success') {
+            setDatasOcupadas(datasResponse.data.data.dias || {});
+            setTotalUnidades(datasResponse.data.data.total || 0);
+          }
+        } catch (err) {
+          console.log('Aviso: Não foi possível carregar as datas do calendário', err);
+        }
+      } catch (error) {
+        console.log('Erro ao carregar detalhes:', error);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    carregar();
+    return () => {
+      active = false;
+    };
+  }, [id, tipo, temReservaAtiva, reserva.dataInicio, reserva.dataFim, reserva.itens]);
 
   const handleAdicionarAoCarrinho = () => {
     if (item.quantidade === 0) {
@@ -145,7 +147,7 @@ export default function DetalhesEquipamento() {
 
   if (loading) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f4f7fc' }}>
         <ActivityIndicator size="large" color="#005596" />
       </View>
     );
@@ -153,10 +155,10 @@ export default function DetalhesEquipamento() {
 
   if (!item) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <Text>Equipamento não encontrado.</Text>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f4f7fc', padding: 20 }}>
+        <Text style={{ color: '#0d1f30', fontSize: 15, fontWeight: '600' }}>Equipamento não encontrado.</Text>
         <TouchableOpacity onPress={() => router.back()} style={{ marginTop: 20 }}>
-          <Text style={{ color: '#005596' }}>Voltar atrás</Text>
+          <Text style={{ color: '#005596', fontWeight: '700' }}>Voltar atrás</Text>
         </TouchableOpacity>
       </View>
     );
@@ -190,7 +192,7 @@ export default function DetalhesEquipamento() {
             <View style={[styles.badgeDisponivel, item.quantidade === 0 && { backgroundColor: '#FFEBEE' }]}>
               <Text style={[
                 styles.badgeText, 
-                item.quantidade === 0 && { color: '#c05060' }
+                item.quantidade === 0 && { color: '#C62828' }
               ]}>
                 {item.quantidade === 0 ? 'Esgotado' : `${item.quantidade} Unid.`}
               </Text>
@@ -230,6 +232,10 @@ export default function DetalhesEquipamento() {
                 minDate={new Date().toISOString().split('T')[0]}
                 onDayPress={(day) => setDiaSelecionado(day.dateString)}
               theme={{
+                calendarBackground: '#ffffff',
+                dayTextColor: '#212121',
+                monthTextColor: '#0d1f30',
+                textDisabledColor: '#B0BEC5',
                 todayTextColor: '#005596',
                 arrowColor: '#005596',
                 textMonthFontWeight: 'bold',
@@ -304,9 +310,16 @@ export default function DetalhesEquipamento() {
         ) : (
           // SE NÃO HOUVER RESERVA, BOTÃO SIMPLES QUE LEMBRA QUE É PRECISO DEFINIR DATAS
           <TouchableOpacity 
-            style={[styles.btnReservar, { backgroundColor: '#757575' }]} 
+            style={styles.btnReservar} 
             onPress={() => {
-              Alert.alert('Nova Reserva', 'Para requisitar este item, por favor inicia uma nova sessão de reserva indicando o período.', [
+              if (Platform.OS === 'web') {
+                const irReservar = typeof window !== 'undefined' && window.confirm(
+                  'Para requisitar este equipamento, inicia primeiro uma reserva indicando o período.\n\nQueres ir para Reservar agora?'
+                );
+                if (irReservar) router.push('/fazer-reserva');
+                return;
+              }
+              Alert.alert('Nova Reserva', 'Para requisitar este equipamento, inicia primeiro uma reserva indicando o período.', [
                 { text: 'Ir para Reservar', onPress: () => router.push('/fazer-reserva') },
                 { text: 'Cancelar', style: 'cancel' }
               ]);

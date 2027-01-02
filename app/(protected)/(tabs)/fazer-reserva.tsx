@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { default as React, useEffect, useState } from 'react';
- import { ActivityIndicator, Alert, FlatList, Image, Modal, Platform, ScrollView, StatusBar, StyleSheet, Switch, Text, TextInput, TouchableHighlight, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, Modal, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableHighlight, TouchableOpacity, View } from 'react-native';
 import { Calendar, LocaleConfig } from 'react-native-calendars';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReserva } from '../../../contexts/reservaContext';
@@ -68,55 +69,56 @@ export default function FazerReserva() {
   };
 
   useEffect(() => {
-    carregarCentrosDeCusto();
-  }, []);
+    let active = true;
+    api.get('/centros-custo')
+      .then((response) => {
+        if (active && response.data.status === 'success') {
+          setCentrosCustoDB(response.data.data);
+        }
+      })
+      .catch(() => {
+        console.log('Erro ao buscar centros de custo à API.');
+        if (active) setCentrosCustoDB([]);
+      });
 
-  const carregarCentrosDeCusto = async () => {
-    try {
-      const response = await api.get('/centros-custo');
-      if (response.data.status === 'success') {
-        setCentrosCustoDB(response.data.data);
-      }
-    } catch (error) {
-      console.log('Erro ao buscar centros de custo à API.');
-      setCentrosCustoDB([]);
-    }
-  };
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleIniciarReserva = () => {
     if (!dataInicio || !dataFim || !motivo || !centroCusto) {
-      Alert.alert('Atenção', 'Por favor, preenche as datas, o motivo e o centro de custo.');
+      mostrarResultadoSubmissao('Atenção', 'Por favor, preenche as datas, o motivo e o centro de custo.');
       return;
     }
     if (isCiclica && !diaCiclico) {
-      Alert.alert('Atenção', 'Como ativaste a reserva cíclica, tens de escolher o dia da semana.');
+      mostrarResultadoSubmissao('Atenção', 'Como ativaste a reserva cíclica, tens de escolher o dia da semana.');
       return;
     }
 
-
     if (isCiclica && diaCiclico !== null) {
-    const start = new Date(dataInicio + 'T00:00:00');
-    const end = new Date(dataFim + 'T00:00:00');
-    
-    let diaEncontrado = false;
-    const d = new Date(start);
-    
-    while (d <= end) {
-      if (d.getDay() === diaCiclico.id) {
-        diaEncontrado = true;
-        break; 
+      const start = new Date(dataInicio + 'T00:00:00');
+      const end = new Date(dataFim + 'T00:00:00');
+      
+      let diaEncontrado = false;
+      const d = new Date(start);
+      
+      while (d <= end) {
+        if (d.getDay() === diaCiclico.id) {
+          diaEncontrado = true;
+          break; 
+        }
+        d.setDate(d.getDate() + 1);
       }
-      d.setDate(d.getDate() + 1);
-    }
 
-    if (!diaEncontrado) {
-      Alert.alert(
-        'Período Inválido', 
-        `O dia escolhido (${diaCiclico.label}) não ocorre nenhuma vez entre as datas ${formatarData(dataInicio)} e ${formatarData(dataFim)}.`
-      );
-      return; // Trava o utilizador aqui!
+      if (!diaEncontrado) {
+        mostrarResultadoSubmissao(
+          'Período Inválido', 
+          `O dia escolhido (${diaCiclico.label}) não ocorre nenhuma vez entre as datas ${formatarData(dataInicio)} e ${formatarData(dataFim)}.`
+        );
+        return;
+      }
     }
-  }
 
     iniciarReserva({
       dataInicio,
@@ -130,24 +132,36 @@ export default function FazerReserva() {
     router.push('/catalogo');
   };
 
+  const limparFormularioReserva = () => {
+    setDataInicio('');
+    setDataFim('');
+    setMotivo('');
+    setCentroCusto(null);
+    setIsCiclica(false);
+    setDiaCiclico(null);
+    limparReserva();
+  };
+
   const handleCancelarReserva = () => {
+    if (Platform.OS === 'web') {
+      const confirmar = typeof window !== 'undefined' && window.confirm(
+        "Tens a certeza que queres cancelar? Todos os dados e equipamentos escolhidos serão limpos."
+      );
+      if (confirmar) {
+        limparFormularioReserva();
+      }
+      return;
+    }
+
     Alert.alert(
       "Cancelar Reserva",
-      "Tens a certeza que queres cancelar? Todos os dados e itens escolhidos serão limpos.",
+      "Tens a certeza que queres cancelar? Todos os dados e equipamentos escolhidos serão limpos.",
       [
         { text: "Não", style: "cancel" },
         { 
           text: "Sim, Cancelar", 
           style: "destructive", 
-          onPress: () => {
-            setDataInicio('');
-            setDataFim('');
-            setMotivo('');
-            setCentroCusto(null);
-            setIsCiclica(false);
-            setDiaCiclico(null);
-            limparReserva();
-          } 
+          onPress: limparFormularioReserva 
         }
       ]
     );
@@ -301,7 +315,7 @@ export default function FazerReserva() {
   if (!temReservaAtiva) {
     return (
       <SafeAreaView style={styles.safeArea}>
-        <StatusBar backgroundColor="#ffffff" barStyle="dark-content" />
+        <StatusBar style="dark" />
 
         {/* HEADER CUSTOMIZADO */}
         <View style={styles.headerCustom}>
@@ -419,7 +433,14 @@ export default function FazerReserva() {
             <View style={styles.modalContent}>
               <Text style={styles.modalTitle}>Data de Início</Text>
               <Calendar 
-                theme={{ todayTextColor: '#1A237E', arrowColor: '#1A237E' }}
+                theme={{
+                  calendarBackground: '#ffffff',
+                  dayTextColor: '#212121',
+                  monthTextColor: '#0d1f30',
+                  textDisabledColor: '#B0BEC5',
+                  todayTextColor: '#065294',
+                  arrowColor: '#065294',
+                }}
                 minDate={hoje}
                 onDayPress={(day) => {
                   setDataInicio(day.dateString);
@@ -440,7 +461,14 @@ export default function FazerReserva() {
             <View style={styles.modalContent}>
               <Text style={styles.modalTitle}>Data de Fim</Text>
               <Calendar 
-                theme={{ todayTextColor: '#1A237E', arrowColor: '#1A237E' }}
+                theme={{
+                  calendarBackground: '#ffffff',
+                  dayTextColor: '#212121',
+                  monthTextColor: '#0d1f30',
+                  textDisabledColor: '#B0BEC5',
+                  todayTextColor: '#065294',
+                  arrowColor: '#065294',
+                }}
                 minDate={dataMinimaFim}
                 onDayPress={(day) => { setDataFim(day.dateString); setModalDataFim(false); }}
               />
@@ -498,7 +526,7 @@ export default function FazerReserva() {
   // ========================================================
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar backgroundColor="#ffffff" barStyle="dark-content" />
+      <StatusBar style="dark" />
 
       {/* HEADER */}
       <View style={styles.headerCarrinho}>
@@ -584,7 +612,7 @@ export default function FazerReserva() {
             const isFirstKit = item.is_kit && (index === 0 || !reserva.itens[index - 1]?.is_kit);
             return (
               <View style={{ marginBottom: 2 }}>
-                {isFirstItem && <Text style={styles.sectionTitle}>ITENS ADICIONADOS</Text>}
+                {isFirstItem && <Text style={styles.sectionTitle}>EQUIPAMENTOS ADICIONADOS</Text>}
                 {isFirstKit && <Text style={[styles.sectionTitle, { marginTop: 22 }]}>KITS ADICIONADOS</Text>}
 
                 <TouchableHighlight
@@ -887,8 +915,8 @@ const styles = StyleSheet.create({
   },
   modalTitle: { 
     fontSize: 18, 
-    fontWeight: 'bold', 
-    color: '#212121', 
+    fontWeight: '800', 
+    color: '#0d1f30', 
     marginBottom: 15, 
     textAlign: 'center' 
   },
@@ -902,7 +930,7 @@ const styles = StyleSheet.create({
   },
   modalOpcaoText: { 
     fontSize: 16, 
-    color: '#546E7A', 
+    color: '#334e68', 
     flex: 1 
   },
   modalOpcaoAtiva: { 
@@ -912,12 +940,14 @@ const styles = StyleSheet.create({
   modalCancelar: { 
     marginTop: 15, 
     paddingVertical: 10, 
+    borderRadius: 8,
+    backgroundColor: '#FFEBEE',
     alignItems: 'center' 
   },
   modalCancelarText: { 
-    fontSize: 16, 
+    fontSize: 15, 
     fontWeight: 'bold', 
-    color: '#E53935' 
+    color: '#C62828' 
   },
   btnLimparTudo: { 
     paddingVertical: 6, 
@@ -928,7 +958,7 @@ const styles = StyleSheet.create({
     borderColor: '#ffcdd2', 
   },
   btnLimparTudoText: { 
-    color: '#E53935', 
+    color: '#C62828', 
     fontWeight: 'bold', 
     fontSize: 13 
   },
@@ -980,5 +1010,5 @@ const styles = StyleSheet.create({
   btnConfirmar: { backgroundColor: '#065294', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22, height: 50, borderRadius: 12 },
   btnConfirmarText: { color: '#fff', fontSize: 15, fontWeight: '700' },
   avisoIpvcContainer: { flexDirection: 'row', backgroundColor: 'rgba(0,163,133,0.12)', marginHorizontal: 20, marginTop: 15, padding: 12, borderRadius: 12, alignItems: 'center' },
-  avisoIpvcTexto: { color: '#00a385', fontSize: 13, fontWeight: '600', flex: 1, lineHeight: 18 },
+  avisoIpvcTexto: { color: '#00695C', fontSize: 13, fontWeight: '600', flex: 1, lineHeight: 18 },
 });

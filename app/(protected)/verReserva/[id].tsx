@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, StatusBar, StyleSheet, Text, TouchableHighlight, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Platform, ScrollView, StyleSheet, Text, TouchableHighlight, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import api, { API_URL } from "../../../services/api";
 
@@ -65,24 +66,20 @@ export default function DetalheReservaPage() {
     if (id) fetchDetalheReserva();
   }, [id]);
 
-  const handleCancelarReserva = () => {
-    Alert.alert(
-      "Cancelar Reserva",
-      "Tens a certeza que queres cancelar este pedido? Os equipamentos deixarão de estar reservados para ti.",
-      [
-        { text: "Voltar Atrás", style: "cancel" },
-        { text: "Sim, Cancelar", style: "destructive", onPress: submeterCancelamento }
-      ]
-    );
-  };
-
   const submeterCancelamento = async () => {
     try {
-      // Pedido simplificado utilizando a configuração global da tua instância da API
       const response = await api.post(`/reservas/${id}/cancelar`, {});
 
       if (response.data.status === 'success') {
         setReserva(prev => prev ? { ...prev, reserve_state_id: 10 } : null);
+
+        if (Platform.OS === 'web') {
+          if (typeof window !== 'undefined') {
+            window.alert("Cancelada\n\nA tua reserva foi cancelada com sucesso.");
+          }
+          router.replace('/reservas');
+          return;
+        }
 
         Alert.alert("Cancelada", "A tua reserva foi cancelada com sucesso.", [
           { 
@@ -95,33 +92,59 @@ export default function DetalheReservaPage() {
       }
     } catch (error: any) {
       const mensagemErro = error.response?.data?.message || "Ocorreu um erro ao cancelar.";
+      if (Platform.OS === 'web') {
+        if (typeof window !== 'undefined') window.alert(`Erro\n\n${mensagemErro}`);
+        return;
+      }
       Alert.alert("Erro", mensagemErro);
     }
+  };
+
+  const handleCancelarReserva = () => {
+    if (Platform.OS === 'web') {
+      const confirmar = typeof window !== 'undefined' && window.confirm(
+        "Tens a certeza que queres cancelar este pedido? Os equipamentos deixarão de estar reservados para ti."
+      );
+      if (confirmar) {
+        submeterCancelamento();
+      }
+      return;
+    }
+
+    Alert.alert(
+      "Cancelar Reserva",
+      "Tens a certeza que queres cancelar este pedido? Os equipamentos deixarão de estar reservados para ti.",
+      [
+        { text: "Voltar Atrás", style: "cancel" },
+        { text: "Sim, Cancelar", style: "destructive", onPress: submeterCancelamento }
+      ]
+    );
   };
 
   const getStatusStyles = (stateId: number) => {
     switch (stateId) {
       case 1: 
-        return { texto: 'Pendente', sc: '#F0F0F0', tc: '#9E9E9E' };
+        return { texto: 'Pendente', sc: '#ECEFF1', tc: '#455A64' };
       case 2: 
         return { texto: 'Autorizada', sc: '#E8F5E9', tc: '#2E7D32' };
       case 3: 
-        return { texto: 'Recusada', sc: 'rgba(192, 80, 96, 0.12)', tc: '#c05060' };
+        return { texto: 'Não autorizada', sc: '#FFEBEE', tc: '#C62828' };
       case 4: 
-        return { texto: 'Em atraso', sc: 'rgba(192, 80, 96, 0.12)', tc: '#c05060' };
+        return { texto: 'Em atraso', sc: '#FFEBEE', tc: '#C62828' };
       case 5: 
-      case 6: 
         return { texto: 'Concluída', sc: '#E8F5E9', tc: '#2E7D32' };
+      case 6: 
+        return { texto: 'Concluída fora de prazo', sc: '#FFF8E1', tc: '#B45309' };
       case 7: 
-        return { texto: 'Entregue', sc: '#E8F5E9', tc: '#2E7D32' };
+        return { texto: 'Material entregue', sc: '#E8F5E9', tc: '#2E7D32' };
       case 8: 
         return { texto: 'Devolvido', sc: '#E8F5E9', tc: '#2E7D32' };
       case 9: 
-        return { texto: 'Devolvido (Fora do Prazo)', sc: '#E8F5E9', tc: '#2E7D32' };
+        return { texto: 'Devolvido fora de prazo', sc: '#FFF8E1', tc: '#B45309' };
       case 10:
-        return { texto: 'Cancelada', sc: '#F0F0F0', tc: '#9E9E9E' };
+        return { texto: 'Cancelada', sc: '#ECEFF1', tc: '#455A64' };
       default:
-        return { texto: 'Desconhecido', sc: '#F0F0F0', tc: '#9E9E9E' };
+        return { texto: 'Desconhecido', sc: '#ECEFF1', tc: '#455A64' };
     }
   };
 
@@ -176,7 +199,7 @@ export default function DetalheReservaPage() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar backgroundColor="#ffffff" barStyle="dark-content" />
+      <StatusBar style="dark" />
       <Stack.Screen options={{ headerShown: false }} />
 
       {/* Header */}
@@ -256,13 +279,13 @@ export default function DetalheReservaPage() {
           {/* Equipamentos Reservados */}
           {reserva.itens && reserva.itens.length > 0 && (
             <View style={styles.sectionContainer}>
-              <Text style={styles.sectionTitle}>ITENS RESERVADOS</Text>
+              <Text style={styles.sectionTitle}>EQUIPAMENTOS RESERVADOS</Text>
               {reserva.itens.map((item, index) => (
                 <TouchableHighlight 
                   key={`item-${item.id}-${index}`} 
                   style={styles.cardLista}
                   underlayColor="#E8EAF6"
-                  onPress={() => router.push(`/(protected)/detalhes/${item.id}`)}
+                  onPress={() => router.push(`/(protected)/detalhes/${item.id}?tipo=item`)}
                 >
                   <View style={styles.cardContentInternal}>
                     {item.image ? (
@@ -297,7 +320,7 @@ export default function DetalheReservaPage() {
                   key={`kit-${kit.id}-${index}`} 
                   style={styles.cardLista}
                   underlayColor="#E8EAF6"
-                  onPress={() => router.push(`/(protected)/detalhes/${kit.id}`)}
+                  onPress={() => router.push(`/(protected)/detalhes/${kit.id}?tipo=kit`)}
                 >
                   <View style={styles.cardContentInternal}>
                     {kit.image ? (
@@ -357,7 +380,7 @@ const styles = StyleSheet.create({
     borderColor: '#ffcdd2', 
   },
   btnLimparTudoText: { 
-    color: '#E53935', 
+    color: '#C62828', 
     fontWeight: 'bold', 
     fontSize: 13 
   },
@@ -451,7 +474,7 @@ const styles = StyleSheet.create({
   alignItems: 'center',
 },
 avisoIpvcTexto: {
-  color: '#00a385', 
+  color: '#00695C', 
   fontSize: 13,
   fontWeight: '600', 
   flex: 1, 

@@ -2,7 +2,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Alert, Image, Linking, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, Linking, Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import api, { API_URL } from '../../../services/api';
 
@@ -16,27 +16,27 @@ interface OpcaoMenuProps {
   onPress: () => void;
 }
 
+function OpcaoMenu({ icone, titulo, corIcone = '#546E7A', corTexto = '#212121', fundoIcone = '#F5F5F5', onPress }: OpcaoMenuProps) {
+  return (
+    <TouchableOpacity style={styles.menuItem} onPress={onPress}>
+      <View style={[styles.iconContainer, { backgroundColor: fundoIcone }]}>
+        <Ionicons name={icone} size={20} color={corIcone} />
+      </View>
+      <Text style={[styles.menuText, { color: corTexto }]}>{titulo}</Text>
+      <Ionicons name="chevron-forward" size={20} color="#E0E0E0" />
+    </TouchableOpacity>
+  );
+}
+
 export default function Perfil() {
-  const { user, logout, refreshUser } = useAuth();
+  const { user, logout } = useAuth();
   const [userData, setUserData] = useState({ name: 'Carregando...', email: '', role: 'Estudante' });
   const [userInitials, setUserInitials] = useState('');
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [stats, setStats] = useState({ reservas: 0, ativas: 0, itens_usados: 0 });
   const [modalAjuda, setModalAjuda] = useState(false);
 
-
-
-   useFocusEffect(
-    useCallback(() => {
-      if (user) {
-        processarDadosUtilizador();
-        carregarEstatisticas();
-      }
-    }, [user])
-  );
-
-
-  const processarDadosUtilizador = () => {
+  const processarDadosUtilizador = useCallback(() => {
     if (!user) return;
     const TIPOS: Record<number, string> = { 
       1: 'Gestor', 
@@ -60,15 +60,14 @@ export default function Perfil() {
     );
 
     if (user.image) {
-       
       const caminhoImagem = user.image.startsWith('/') ? user.image.substring(1) : user.image;
       setImageUri(`${API_URL}/${caminhoImagem}`);
     } else {
       setImageUri(null);
     }
-  };
+  }, [user]);
 
-   const carregarEstatisticas = async () => {
+  const carregarEstatisticas = useCallback(async () => {
     try {
       const response = await api.get('/perfil/estatisticas');
       if (response.data.status === 'success') {
@@ -77,9 +76,26 @@ export default function Perfil() {
     } catch (err) {
       console.log('Erro ao carregar estatísticas:', err);
     }
-  };
+  }, []);
 
-  const handleLogout = () => {
+  useFocusEffect(
+    useCallback(() => {
+      if (user) {
+        processarDadosUtilizador();
+        carregarEstatisticas();
+      }
+    }, [user, processarDadosUtilizador, carregarEstatisticas])
+  );
+
+  const handleLogout = async () => {
+    if (Platform.OS === 'web') {
+      const confirmar = typeof window !== 'undefined' && window.confirm("Tens a certeza que pretendes sair?");
+      if (confirmar) {
+        await logout();
+      }
+      return;
+    }
+
     Alert.alert(
       "Terminar Sessão",
       "Tens a certeza que pretendes sair?",
@@ -95,16 +111,6 @@ export default function Perfil() {
       ]
     );
   };
-
-  const OpcaoMenu = ({ icone, titulo, corIcone = '#546E7A', corTexto = '#212121', fundoIcone = '#F5F5F5', onPress }: OpcaoMenuProps) => (
-    <TouchableOpacity style={styles.menuItem} onPress={onPress}>
-      <View style={[styles.iconContainer, { backgroundColor: fundoIcone }]}>
-        <Ionicons name={icone} size={20} color={corIcone} />
-      </View>
-      <Text style={[styles.menuText, { color: corTexto }]}>{titulo}</Text>
-      <Ionicons name="chevron-forward" size={20} color="#E0E0E0" />
-    </TouchableOpacity>
-  );
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -142,7 +148,7 @@ export default function Perfil() {
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
             <Text style={styles.statNumberDark}>{stats.itens_usados}</Text>
-            <Text style={styles.statLabel}>Itens usados</Text>
+            <Text style={styles.statLabel}>Equipamentos usados</Text>
           </View>
         </View>
 
@@ -197,7 +203,7 @@ export default function Perfil() {
             {/* TELEMÓVEL */}
             <TouchableOpacity
               style={styles.ajudaContacto}
-              onPress={() => Linking.openURL('tel:+351912345678')}
+              onPress={() => Linking.openURL('tel:258919700')}
             >
               <View style={[styles.ajudaContactoIcon, { backgroundColor: '#E8F5E9' }]}>
                 <Ionicons name="call-outline" size={20} color="#2E7D32" />

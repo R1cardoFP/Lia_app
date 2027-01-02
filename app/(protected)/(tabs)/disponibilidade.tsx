@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Calendar, LocaleConfig } from 'react-native-calendars';
@@ -23,13 +24,7 @@ export default function Disponibilidade() {
   const [loading, setLoading] = useState(true);
   const [diaSelecionado, setDiaSelecionado] = useState<string | null>(null);
 
-  useFocusEffect(
-    useCallback(() => {
-      carregarDisponibilidade();
-    }, [])
-  );
-
-  const carregarDisponibilidade = async () => {
+  const carregarDisponibilidade = useCallback(async () => {
     try {
       setLoading(true);
       const response = await api.get('/disponibilidade');
@@ -43,7 +38,13 @@ export default function Disponibilidade() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      carregarDisponibilidade();
+    }, [carregarDisponibilidade])
+  );
 
   const formatarDataLonga = (dateStr: string) => {
     const d = new Date(dateStr + 'T00:00:00');
@@ -90,6 +91,7 @@ export default function Disponibilidade() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <StatusBar style="dark" />
       {/* Header fixo */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Disponibilidade do Técnico</Text>
@@ -130,6 +132,10 @@ export default function Disponibilidade() {
               markedDates={datasMarcadas}
               onDayPress={(day) => setDiaSelecionado(day.dateString)}
               theme={{
+                calendarBackground: '#ffffff',
+                dayTextColor: '#212121',
+                monthTextColor: '#0d1f30',
+                textDisabledColor: '#B0BEC5',
                 todayTextColor: '#065294',
                 arrowColor: '#065294',
                 textMonthFontWeight: 'bold',

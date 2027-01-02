@@ -1,18 +1,60 @@
 import ErroConexao from '@/components/ErroConexao';
 import api from "@/services/api";
-import { useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import React, { useCallback, useState } from 'react';
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+type LinhaItemHistorico = {
+  quantity?: number;
+  item?: { nome?: string | null } | null;
+};
+
+type LinhaKitHistorico = {
+  quantity?: number;
+  kit?: { name?: string | null } | null;
+};
 
 type Reserva = {
   id: number;
   reserve_state_id: number; 
   start_date: string;    
   end_date: string;      
+  description?: string | null;
   item_name?: string;    
-  reserve_state?: { name: string }; 
+  item_reserves?: LinhaItemHistorico[];
+  kit_reserves?: LinhaKitHistorico[];
+  reserve_state?: { name?: string; description?: string } | null; 
 };
+
+function obterResumoEquipamentos(r: Reserva): string {
+  const nomes: string[] = [];
+
+  for (const kr of r.kit_reserves ?? []) {
+    const nomeKit = kr.kit?.name?.trim();
+    if (nomeKit) {
+      const qtd = Number(kr.quantity ?? 1);
+      nomes.push(qtd > 1 ? `${qtd} × ${nomeKit}` : nomeKit);
+    }
+  }
+
+  for (const ir of r.item_reserves ?? []) {
+    const nomeItem = ir.item?.nome?.trim();
+    if (nomeItem) {
+      const qtd = Number(ir.quantity ?? 1);
+      nomes.push(qtd > 1 ? `${qtd} × ${nomeItem}` : nomeItem);
+    }
+  }
+
+  if (nomes.length === 1) return nomes[0];
+  if (nomes.length > 1) {
+    const ultimo = nomes[nomes.length - 1];
+    return `${nomes.slice(0, -1).join(', ')} e ${ultimo}`;
+  }
+
+  return r.item_name?.trim() || r.description?.trim() || `Reserva n.º ${r.id}`;
+}
 
 export default function Reservas() {
   const router = useRouter();
@@ -22,8 +64,9 @@ export default function Reservas() {
   const [filtro, setFiltro] = useState('Todas');
   const [erroConexao, setErroConexao] = useState(false);
 
-  const fetchReservas = async () => {
+  const fetchReservas = useCallback(async () => {
     try {
+      setErroConexao(false);
       const response = await api.get('/reservas/historico');
       if (response.data.status === 'success') {
         setReservas(response.data.data);
@@ -35,11 +78,13 @@ export default function Reservas() {
       setLoading(false);
       setRefreshing(false);
     }
-  };
-
-  useEffect(() => {
-    fetchReservas();
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchReservas();
+    }, [fetchReservas])
+  );
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -49,38 +94,28 @@ export default function Reservas() {
   
   const getStatusStyles = (stateId: number) => {
     switch (stateId) {
-
-      case 1: // Pendente
-        return { grupo: 'Ativas', texto: 'Pendente', sc: '#F0F0F0', tc: '#9E9E9E' }; // Cinzento claro / Cinzento escuro
-      
-      case 2: // Autorizada
-        return { grupo: 'Ativas', texto: 'Autorizada', sc: '#E8F5E9', tc: '#2E7D32' }; // Verde claro / Verde forte
-      
-      case 4: // Em Atraso
-        return { grupo: 'Ativas', texto: 'Em atraso', sc: 'rgba(192, 80, 96, 0.12)', tc: '#c05060' }; // Vermelho claro / Vermelho forte
-      
-      case 7: // Material Entregue ao Reservante
-        return { grupo: 'Ativas', texto: 'Entregue', sc: '#E8F5E9', tc: '#2E7D32' }; // Verde
-
-      case 5: // Concluída
-        return { grupo: 'Concluídas', texto: 'Concluida', sc: '#E8F5E9', tc: '#2E7D32' }; // Verde
-      
-      case 6: // Concluída Fora de Prazo
-        return { grupo: 'Concluídas', texto: 'Concluída', sc: '#E8F5E9', tc: '#2E7D32' }; // Vermelho
-      
-      case 8: // Material Devolvido
-        return { grupo: 'Concluídas', texto: 'Devolvido', sc: '#E8F5E9', tc: '#2E7D32' }; // Verde
-      
-      case 9: // Material Devolvido Fora do Prazo
-        return { grupo: 'Concluídas', texto: 'Devolvido (Fora do Prazo)', sc: '#E8F5E9', tc: '#2E7D32' }; // Verde
-
-      case 3: // Não Autorizada
-        return { grupo: 'Recusadas', texto: 'Recusada', sc: 'rgba(192, 80, 96, 0.12)', tc: '#c05060' }; 
+      case 1:
+        return { grupo: 'Ativas', texto: 'Pendente', sc: '#ECEFF1', tc: '#455A64' };
+      case 2:
+        return { grupo: 'Ativas', texto: 'Autorizada', sc: '#E8F5E9', tc: '#2E7D32' };
+      case 3:
+        return { grupo: 'Não autorizadas', texto: 'Não autorizada', sc: '#FFEBEE', tc: '#C62828' };
+      case 4:
+        return { grupo: 'Ativas', texto: 'Em atraso', sc: '#FFEBEE', tc: '#C62828' };
+      case 5:
+        return { grupo: 'Concluídas', texto: 'Concluída', sc: '#E8F5E9', tc: '#2E7D32' };
+      case 6:
+        return { grupo: 'Concluídas', texto: 'Concluída fora de prazo', sc: '#FFF8E1', tc: '#B45309' };
+      case 7:
+        return { grupo: 'Ativas', texto: 'Material entregue', sc: '#E8F5E9', tc: '#2E7D32' };
+      case 8:
+        return { grupo: 'Concluídas', texto: 'Devolvido', sc: '#E8F5E9', tc: '#2E7D32' };
+      case 9:
+        return { grupo: 'Concluídas', texto: 'Devolvido fora de prazo', sc: '#FFF8E1', tc: '#B45309' };
       case 10:
-      return { grupo: 'Canceladas', texto: 'Cancelada', sc: '#F0F0F0', tc: '#9E9E9E' };
-
+        return { grupo: 'Canceladas', texto: 'Cancelada', sc: '#ECEFF1', tc: '#455A64' };
       default:
-        return { grupo: 'Todas', texto: 'Desconhecido', sc: '#F0F0F0', tc: '#9E9E9E'  };
+        return { grupo: 'Todas', texto: 'Desconhecido', sc: '#ECEFF1', tc: '#455A64' };
     }
   };
   const formatarDataLateral = (dataString: string) => {
@@ -142,7 +177,7 @@ export default function Reservas() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar backgroundColor="#ffffff" barStyle="dark-content" />
+      <StatusBar style="dark" />
 
       {/* Header Fixo fora do Scroll para colar no topo */}
       <View style={styles.header}>
@@ -151,13 +186,13 @@ export default function Reservas() {
         
         {/* Filtros / Chips */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsContainer} >
-          {['Todas', 'Ativas', 'Concluídas', 'Recusadas', 'Canceladas'].map((item) => (
+          {['Todas', 'Ativas', 'Concluídas', 'Não autorizadas', 'Canceladas'].map((filtroOpcao) => (
             <TouchableOpacity 
-              key={item} 
-              style={[styles.chip, filtro === item && styles.chipActive]} 
-              onPress={() => setFiltro(item)}
+              key={filtroOpcao} 
+              style={[styles.chip, filtro === filtroOpcao && styles.chipActive]} 
+              onPress={() => setFiltro(filtroOpcao)}
             >
-              <Text style={[styles.chipText, filtro === item && styles.chipTextActive]}>{item}</Text>
+              <Text style={[styles.chipText, filtro === filtroOpcao && styles.chipTextActive]}>{filtroOpcao}</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
@@ -217,7 +252,7 @@ export default function Reservas() {
                     {/* Informações da BD */}
                     <View style={styles.infoContainer}>
                       <Text style={styles.itemName} numberOfLines={1}>
-                        {r.item_name || "Equipamento/Kit"}
+                        {obterResumoEquipamentos(r)}
                       </Text>
                       <Text style={styles.itemDate}>{periodoTexto}</Text>
                     </View>

@@ -1,11 +1,8 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
+import { DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
  
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AuthProvider } from '../contexts/authContext';
-// 1. IMPORTAR O NOVO CONTEXTO DA RESERVA
 import { ReservaProvider } from '../contexts/reservaContext';
  
 export const unstable_settings = { 
@@ -13,20 +10,18 @@ export const unstable_settings = {
 }; 
  
 export default function RootLayout() { 
-  const colorScheme = useColorScheme(); 
- 
   return ( 
     <AuthProvider>
-      {/* 2. ENVOLVER A APLICAÇÃO COM O RESERVA PROVIDER */}
       <ReservaProvider>
-        <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}> 
+        <ThemeProvider value={DefaultTheme}> 
           <Stack> 
-            <Stack.Screen name="login"   options={{  
+            <Stack.Screen name="login" options={{  
                 headerShown: true,               
                 headerTitle: '',                   
                 headerStyle: { 
                   backgroundColor: '#065294',      
                 }, 
+                headerTintColor: '#fff',
                 headerShadowVisible: false,        
                 headerBackVisible: false,  
               }} /> 
@@ -44,7 +39,6 @@ export default function RootLayout() {
             /> 
             <Stack.Screen name="(protected)" options={{ headerShown: false }} /> 
           </Stack> 
-          <StatusBar style="auto" /> 
         </ThemeProvider> 
       </ReservaProvider>
     </AuthProvider>

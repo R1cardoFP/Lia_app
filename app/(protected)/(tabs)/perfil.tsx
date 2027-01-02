@@ -16,27 +16,27 @@ interface OpcaoMenuProps {
   onPress: () => void;
 }
 
+function OpcaoMenu({ icone, titulo, corIcone = '#546E7A', corTexto = '#212121', fundoIcone = '#F5F5F5', onPress }: OpcaoMenuProps) {
+  return (
+    <TouchableOpacity style={styles.menuItem} onPress={onPress}>
+      <View style={[styles.iconContainer, { backgroundColor: fundoIcone }]}>
+        <Ionicons name={icone} size={20} color={corIcone} />
+      </View>
+      <Text style={[styles.menuText, { color: corTexto }]}>{titulo}</Text>
+      <Ionicons name="chevron-forward" size={20} color="#E0E0E0" />
+    </TouchableOpacity>
+  );
+}
+
 export default function Perfil() {
-  const { user, logout, refreshUser } = useAuth();
+  const { user, logout } = useAuth();
   const [userData, setUserData] = useState({ name: 'Carregando...', email: '', role: 'Estudante' });
   const [userInitials, setUserInitials] = useState('');
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [stats, setStats] = useState({ reservas: 0, ativas: 0, itens_usados: 0 });
   const [modalAjuda, setModalAjuda] = useState(false);
 
-
-
-   useFocusEffect(
-    useCallback(() => {
-      if (user) {
-        processarDadosUtilizador();
-        carregarEstatisticas();
-      }
-    }, [user])
-  );
-
-
-  const processarDadosUtilizador = () => {
+  const processarDadosUtilizador = useCallback(() => {
     if (!user) return;
     const TIPOS: Record<number, string> = { 
       1: 'Gestor', 
@@ -60,15 +60,14 @@ export default function Perfil() {
     );
 
     if (user.image) {
-       
       const caminhoImagem = user.image.startsWith('/') ? user.image.substring(1) : user.image;
       setImageUri(`${API_URL}/${caminhoImagem}`);
     } else {
       setImageUri(null);
     }
-  };
+  }, [user]);
 
-   const carregarEstatisticas = async () => {
+  const carregarEstatisticas = useCallback(async () => {
     try {
       const response = await api.get('/perfil/estatisticas');
       if (response.data.status === 'success') {
@@ -77,7 +76,16 @@ export default function Perfil() {
     } catch (err) {
       console.log('Erro ao carregar estatísticas:', err);
     }
-  };
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (user) {
+        processarDadosUtilizador();
+        carregarEstatisticas();
+      }
+    }, [user, processarDadosUtilizador, carregarEstatisticas])
+  );
 
   const handleLogout = async () => {
     if (Platform.OS === 'web') {
@@ -103,16 +111,6 @@ export default function Perfil() {
       ]
     );
   };
-
-  const OpcaoMenu = ({ icone, titulo, corIcone = '#546E7A', corTexto = '#212121', fundoIcone = '#F5F5F5', onPress }: OpcaoMenuProps) => (
-    <TouchableOpacity style={styles.menuItem} onPress={onPress}>
-      <View style={[styles.iconContainer, { backgroundColor: fundoIcone }]}>
-        <Ionicons name={icone} size={20} color={corIcone} />
-      </View>
-      <Text style={[styles.menuText, { color: corTexto }]}>{titulo}</Text>
-      <Ionicons name="chevron-forward" size={20} color="#E0E0E0" />
-    </TouchableOpacity>
-  );
 
   return (
     <SafeAreaView style={styles.safeArea}>

@@ -69,20 +69,22 @@ export default function FazerReserva() {
   };
 
   useEffect(() => {
-    carregarCentrosDeCusto();
-  }, []);
+    let active = true;
+    api.get('/centros-custo')
+      .then((response) => {
+        if (active && response.data.status === 'success') {
+          setCentrosCustoDB(response.data.data);
+        }
+      })
+      .catch(() => {
+        console.log('Erro ao buscar centros de custo à API.');
+        if (active) setCentrosCustoDB([]);
+      });
 
-  const carregarCentrosDeCusto = async () => {
-    try {
-      const response = await api.get('/centros-custo');
-      if (response.data.status === 'success') {
-        setCentrosCustoDB(response.data.data);
-      }
-    } catch (error) {
-      console.log('Erro ao buscar centros de custo à API.');
-      setCentrosCustoDB([]);
-    }
-  };
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleIniciarReserva = () => {
     if (!dataInicio || !dataFim || !motivo || !centroCusto) {

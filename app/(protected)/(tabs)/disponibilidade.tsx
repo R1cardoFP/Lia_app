@@ -24,13 +24,7 @@ export default function Disponibilidade() {
   const [loading, setLoading] = useState(true);
   const [diaSelecionado, setDiaSelecionado] = useState<string | null>(null);
 
-  useFocusEffect(
-    useCallback(() => {
-      carregarDisponibilidade();
-    }, [])
-  );
-
-  const carregarDisponibilidade = async () => {
+  const carregarDisponibilidade = useCallback(async () => {
     try {
       setLoading(true);
       const response = await api.get('/disponibilidade');
@@ -44,7 +38,13 @@ export default function Disponibilidade() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      carregarDisponibilidade();
+    }, [carregarDisponibilidade])
+  );
 
   const formatarDataLonga = (dateStr: string) => {
     const d = new Date(dateStr + 'T00:00:00');

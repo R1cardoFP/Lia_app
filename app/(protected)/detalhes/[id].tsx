@@ -45,51 +45,53 @@ export default function DetalhesEquipamento() {
 
 
   useEffect(() => {
-    carregarDetalhes();
-  }, [id]);
+    let active = true;
 
-  // Se o item já estiver no carrinho, começa com a quantidade que estava lá guardada
-  useEffect(() => {
-    if (item && temReservaAtiva) {
-      const itemNoCarrinho = reserva.itens.find((i: ItemCarrinho) => i.id === item.id && i.is_kit === item.is_kit);
-      if (itemNoCarrinho) {
-        setQuantidadeSelecionada(itemNoCarrinho.quantidadeSelecionada);
-      }
-    }
-  }, [item]);
-
-  const carregarDetalhes = async () => {
-    try {
-      const tipoParam = tipo || 'item'; // fallback seguro
-
-      let endpoint = `/item/${id}?tipo=${tipoParam}`;
-      if (temReservaAtiva) {
-        endpoint += `&start_date=${reserva.dataInicio}&end_date=${reserva.dataFim}`;
-      }
-
-      const response = await api.get(endpoint);
-
-      if (response.data.status === 'success') {
-        setItem(response.data.data);
-      }
-
-      // Datas ocupadas / esgotadas do calendário
+    const carregar = async () => {
       try {
-        const datasResponse = await api.get(`/item/${id}/datas-esgotadas?tipo=${tipoParam}`);
-        if (datasResponse.data.status === 'success') {
-          setDatasOcupadas(datasResponse.data.data.dias || {});
-          setTotalUnidades(datasResponse.data.data.total || 0);
-        }
-      } catch (err) {
-        console.log('Aviso: Não foi possível carregar as datas do calendário', err);
-      }
+        const tipoParam = tipo || 'item';
 
-    } catch (error) {
-      console.log('Erro ao carregar detalhes:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+        let endpoint = `/item/${id}?tipo=${tipoParam}`;
+        if (temReservaAtiva) {
+          endpoint += `&start_date=${reserva.dataInicio}&end_date=${reserva.dataFim}`;
+        }
+
+        const response = await api.get(endpoint);
+
+        if (active && response.data.status === 'success') {
+          const dadosEquipamento = response.data.data;
+          setItem(dadosEquipamento);
+          if (dadosEquipamento && temReservaAtiva) {
+            const itemNoCarrinho = reserva.itens.find(
+              (i: ItemCarrinho) => i.id === dadosEquipamento.id && i.is_kit === dadosEquipamento.is_kit
+            );
+            if (itemNoCarrinho) {
+              setQuantidadeSelecionada(itemNoCarrinho.quantidadeSelecionada);
+            }
+          }
+        }
+
+        try {
+          const datasResponse = await api.get(`/item/${id}/datas-esgotadas?tipo=${tipoParam}`);
+          if (active && datasResponse.data.status === 'success') {
+            setDatasOcupadas(datasResponse.data.data.dias || {});
+            setTotalUnidades(datasResponse.data.data.total || 0);
+          }
+        } catch (err) {
+          console.log('Aviso: Não foi possível carregar as datas do calendário', err);
+        }
+      } catch (error) {
+        console.log('Erro ao carregar detalhes:', error);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    carregar();
+    return () => {
+      active = false;
+    };
+  }, [id, tipo, temReservaAtiva, reserva.dataInicio, reserva.dataFim, reserva.itens]);
 
   const handleAdicionarAoCarrinho = () => {
     if (item.quantidade === 0) {

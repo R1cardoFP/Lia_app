@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { default as React, useCallback, useEffect, useState } from 'react';
+import { default as React, useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, ScrollView, StyleSheet, Text, TextInput, TouchableHighlight, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useReserva } from '../../../contexts/reservaContext';
@@ -33,6 +33,21 @@ interface Equipamento {
   image?: string;
   item_unities_count: number;
   price_day?: number | string;
+}
+
+function BadgeDisponibilidade({ quantidade }: { quantidade: number }) {
+  if (quantidade === 0) {
+    return (
+      <View style={[styles.badge, { backgroundColor: '#ECEFF1' }]}>
+        <Text style={[styles.badgeText, { color: '#455A64' }]}>Esgotado</Text>
+      </View>
+    );
+  }
+  return (
+    <View style={[styles.badge, { backgroundColor: '#E8F5E9' }]}>
+      <Text style={[styles.badgeText, { color: '#2E7D32' }]}>{quantidade} disp.</Text>
+    </View>
+  );
 }
 
 export default function Catalogo() {
@@ -65,11 +80,70 @@ export default function Catalogo() {
   const [erroConexao, setErroConexao] = useState(false);
 
   const { temReservaAtiva, reserva } = useReserva() as any;
+  const dataInicioReserva = reserva?.dataInicio;
+  const dataFimReserva = reserva?.dataFim;
+  const loadingMoreRef = useRef(false);
+  const temMaisPaginasRef = useRef(true);
+
+  const carregarCatalogo = useCallback(
+    async (numeroPagina: number, catId: string | number, termoPesquisa: string) => {
+      if (numeroPagina > 1 && (loadingMoreRef.current || !temMaisPaginasRef.current)) return;
+      try {
+        if (numeroPagina === 1) {
+          setLoadingInitial(true);
+        } else {
+          loadingMoreRef.current = true;
+          setLoadingMore(true);
+        }
+
+        setErroConexao(false);
+
+        let endpoint = `/catalogo?page=${numeroPagina}&categoria_id=${catId}&search=${encodeURIComponent(termoPesquisa)}`;
+        if (temReservaAtiva) endpoint += `&start_date=${dataInicioReserva}&end_date=${dataFimReserva}`;
+
+        const response = await api.get(endpoint);
+        if (response.data.status === 'success') {
+          const novosDados = response.data.data;
+          let itensQueChegaram = novosDados.itens;
+          let kitsQueChegaram = novosDados.kits || [];
+
+          if (temReservaAtiva) {
+            itensQueChegaram = itensQueChegaram.filter((item: any) => item.item_unities_count > 0);
+            kitsQueChegaram = kitsQueChegaram.filter((kit: any) => (kit.kit_unities_count || kit.item_unities_count) > 0);
+          }
+
+          if (numeroPagina === 1 && novosDados.categorias) {
+            setCategoriasDB([{ id: 'Todos', description: 'Todos' }, { id: 'Kits', description: 'Kits' }, ...novosDados.categorias]);
+          }
+          if (numeroPagina === 1) {
+            setDestaquesKits(kitsQueChegaram);
+            setEquipamentosItens(itensQueChegaram);
+          } else {
+            setEquipamentosItens((listaAntiga) => [...listaAntiga, ...itensQueChegaram]);
+          }
+          setPaginaAtual(novosDados.paginacao.pagina_atual);
+          temMaisPaginasRef.current = Boolean(novosDados.paginacao.tem_mais);
+          setTemMaisPaginas(novosDados.paginacao.tem_mais);
+        }
+      } catch (error: any) {
+        console.log('Erro ao carregar catálogo:', error);
+        setErroConexao(true);
+        if (error.response?.status === 401) {
+          logout();
+        }
+      } finally {
+        loadingMoreRef.current = false;
+        setLoadingInitial(false);
+        setLoadingMore(false);
+      }
+    },
+    [temReservaAtiva, dataInicioReserva, dataFimReserva, logout]
+  );
 
   useFocusEffect(
     useCallback(() => {
       carregarCatalogo(1, categoriaAtiva, pesquisa);
-    }, [temReservaAtiva, categoriaAtiva])
+    }, [carregarCatalogo, categoriaAtiva, pesquisa])
   );
 
   useEffect(() => {
@@ -77,70 +151,16 @@ export default function Catalogo() {
       carregarCatalogo(1, categoriaAtiva, pesquisa);
     }, 300);
     return () => clearTimeout(timer);
-  }, [pesquisa]);
-
-  const carregarCatalogo = async (numeroPagina: number, catId: string | number = categoriaAtiva, termoPesquisa: string = pesquisa) => {
-    if (loadingMore) return;
-    if (numeroPagina > 1 && !temMaisPaginas) return;
-    try {
-      if (numeroPagina === 1) setLoadingInitial(true);
-      else setLoadingMore(true);
-
-      setErroConexao(false);
-      
-      let endpoint = `/catalogo?page=${numeroPagina}&categoria_id=${catId}&search=${encodeURIComponent(termoPesquisa)}`;
-      if (temReservaAtiva) endpoint += `&start_date=${reserva.dataInicio}&end_date=${reserva.dataFim}`;
-
-      const response = await api.get(endpoint);
-      if (response.data.status === 'success') {
-        const novosDados = response.data.data;
-        let itensQueChegaram = novosDados.itens;
-        let kitsQueChegaram = novosDados.kits || [];
-
-        if (temReservaAtiva) {
-          itensQueChegaram = itensQueChegaram.filter((item: any) => item.item_unities_count > 0);
-          kitsQueChegaram = kitsQueChegaram.filter((kit: any) => (kit.kit_unities_count || kit.item_unities_count) > 0);
-        }
-
-        if (numeroPagina === 1 && novosDados.categorias) {
-          setCategoriasDB([{ id: 'Todos', description: 'Todos' }, { id: 'Kits', description: 'Kits' }, ...novosDados.categorias]);
-        }
-        if (numeroPagina === 1) {
-          setDestaquesKits(kitsQueChegaram);
-          setEquipamentosItens(itensQueChegaram);
-        } else {
-          setEquipamentosItens(listaAntiga => [...listaAntiga, ...itensQueChegaram]);
-        }
-        setPaginaAtual(novosDados.paginacao.pagina_atual);
-        setTemMaisPaginas(novosDados.paginacao.tem_mais);
-      }
-    } catch (error: any) {
-      console.log('Erro ao carregar catálogo:', error);
-      setErroConexao(true);
-      if (error.response?.status === 401) {
-        logout(); 
-      }
-    } finally {
-      setLoadingInitial(false);
-      setLoadingMore(false);
-    }
-  };
+  }, [carregarCatalogo, categoriaAtiva, pesquisa]);
 
   const mudarCategoria = (idCategoria: string | number) => {
     setCategoriaAtiva(idCategoria);
+    temMaisPaginasRef.current = true;
     setTemMaisPaginas(true);
-    carregarCatalogo(1, idCategoria, pesquisa);
   };
 
   const aoChegarAoFimDaLista = () => {
     if (!loadingMore && temMaisPaginas) carregarCatalogo(paginaAtual + 1, categoriaAtiva, pesquisa);
-  };
-
-  const BadgeDisponibilidade = ({ quantidade }: { quantidade: number }) => {
-    if (quantidade === 0) {
-      return <View style={[styles.badge, { backgroundColor: '#ECEFF1' }]}><Text style={[styles.badgeText, { color: '#455A64' }]}>Esgotado</Text></View>;
-    }
-    return <View style={[styles.badge, { backgroundColor: '#E8F5E9' }]}><Text style={[styles.badgeText, { color: '#2E7D32' }]}>{quantidade} disp.</Text></View>;
   };
 
 
